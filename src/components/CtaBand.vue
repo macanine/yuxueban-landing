@@ -1,18 +1,15 @@
 <script setup lang="ts">
-import RavenLogo from './RavenLogo.vue'
+import Icon from './Icon.vue'
+import { useStudy } from '../composables/useStudy'
+const { start } = useStudy()
 </script>
 
 <template>
-  <div class="cta-wrap">
-  <div class="cta-band reveal" id="cta" v-reveal>
-    <RavenLogo class="raven cta-raven" />
-    <h2>下一句好英语，<br class="br-m">别再划走了</h2>
-    <p>把最近刷到的一张截图扔进来，<br class="br-m">几秒后，它就是一张带语境的闪卡。</p>
-    <div class="cta-actions">
-      <a class="btn btn-primary" href="#" v-magnetic>✦ 免费开始使用</a>
-      <a class="btn btn-ghost" href="#faq">还有疑问？看 FAQ →</a>
+  <section class="container cta" id="cta">
+    <div id="quote">
+      <h2>下一句，换你来说。</h2>
+      <p>用五张语境闪卡，开始第一次练习。</p>
     </div>
-    <div class="cta-note">iOS · Android · 网页端 · 多端实时同步</div>
-  </div>
-  </div>
+    <button type="button" class="button" @click="start()">免费开始体验 <Icon name="right" /></button>
+  </section>
 </template>

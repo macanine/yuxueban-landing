@@ -1,94 +1,29 @@
 <script setup lang="ts">
-import { onMounted, onUnmounted, ref } from 'vue'
-import AppMockup from './AppMockup.vue'
-import SourceMarquee from './SourceMarquee.vue'
-import { useRotator } from '../composables/useRotator'
+import Icon from './Icon.vue'
+import CardDeck from './CardDeck.vue'
+import SourceStrip from './SourceStrip.vue'
+import { useStudy } from '../composables/useStudy'
 
-const words = ['YouTube', 'Podcast', 'TED Talk', '雅思真题', '外刊精读']
-const rotEl = ref<HTMLElement | null>(null)
-const { current, leaving } = useRotator(rotEl, words)
-
-/* ============ 光标跟随柔光 ============ */
-const heroEl = ref<HTMLElement | null>(null)
-const glowEl = ref<HTMLElement | null>(null)
-let cleanup: (() => void) | null = null
-
-onMounted(() => {
-  const hero = heroEl.value
-  const glow = glowEl.value
-  const fine = window.matchMedia('(hover: hover) and (pointer: fine)').matches
-  const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches
-  if (!hero || !glow || !fine || reduce) return
-
-  let x = 0
-  let y = 0
-  let queued = false
-  const move = (e: PointerEvent) => {
-    x = e.clientX
-    y = e.clientY
-    if (queued) return
-    queued = true
-    window.requestAnimationFrame(() => {
-      queued = false
-      const r = hero.getBoundingClientRect()
-      /* 固定尺寸圆斑用 transform 跟手（纯合成层移动），
-         不改背景位置——否则鼠标每动一帧都要重绘整个 hero */
-      glow.style.setProperty('--gx', `${x - r.left}px`)
-      glow.style.setProperty('--gy', `${y - r.top}px`)
-    })
-  }
-  hero.addEventListener('pointermove', move)
-  cleanup = () => hero.removeEventListener('pointermove', move)
-})
-
-onUnmounted(() => cleanup?.())
+const { start } = useStudy()
 </script>
 
 <template>
-  <header class="hero" id="hero" ref="heroEl">
-    <span class="hero-glow" ref="glowEl"></span>
-    <div class="watermark" aria-hidden="true">语学伴<span class="wm-green">▸</span></div>
-
+  <header class="hero">
     <div class="container hero-inner">
-      <div class="anim" style="--d:.05s">
-        <div class="hero-badge"><span class="pulse"></span>AI Agent 驱动的英语知识库</div>
+      <div class="hero-copy">
+        <div class="eyebrow"><Icon name="spark" /> AI 英语知识库</div>
+        <h1>把遇见的英语，<br>变成<span>你的表达<svg viewBox="0 0 300 20" preserveAspectRatio="none" aria-hidden="true">
+          <path d="M3 16C54 5 204 -7 295 10Q302 13 296 14C196 6 90 11 7 20Q-2 21 3 16Z" />
+        </svg></span>。</h1>
+        <p>随手收藏视频、播客和文章里的好英语，<br>AI 自动生成语境闪卡，陪你从看懂练到会用。</p>
+        <noscript>启用 JavaScript 后即可听发音、收藏闪卡和练习。</noscript>
+        <div class="hero-actions">
+          <button type="button" class="button primary" @click="start()">免费开始体验 <Icon name="right" /></button>
+          <button type="button" class="button outline" @click="start('tour')"><Icon name="play" /> 观看演示</button>
+        </div>
       </div>
-
-      <div class="anim" style="--d:.14s">
-        <h1 class="hero-title">
-          <span class="title-line">
-            <span class="brand">语学伴<span class="arrow" aria-hidden="true">▸</span></span>
-            <span class="lead">陪你学</span>
-          </span>
-          <span class="title-line">
-            <!-- 轮播词条读屏会串成一片，整体隐藏，另给一句可读的替代文本 -->
-            <span class="rotator" ref="rotEl" aria-hidden="true">
-              <span
-                v-for="(w, i) in words" :key="w"
-                class="rot-item"
-                :class="{ 'is-in': i === current, 'is-out': i === leaving }"
-              >{{ w }}</span>
-            </span>
-            <span class="sr-only">{{ words.join('、') }}</span>
-          </span>
-        </h1>
-      </div>
-
-      <div class="anim" style="--d:.24s">
-        <p class="sub">刷到的、听到的、读到的好英语，<br class="br-m">随手一扔就入库。<br>AI 把每一句拆成带语境的闪卡，<br class="br-m">再按你的目标练成真本事。</p>
-      </div>
-      <div class="anim hero-actions" style="--d:.34s">
-        <a class="btn btn-primary" href="#cta" v-magnetic>✦ 免费开始使用</a>
-        <a class="btn btn-outline" href="#workflow">看它怎么工作 →</a>
-      </div>
-      <div class="anim hero-note" style="--d:.42s">
-        <span>截图 · 链接 · PDF · 音视频</span><i class="sep"></i>
-        <span>自动标注语境与来源</span><i class="sep"></i>
-        <span>知识库默认私密</span>
-      </div>
+      <CardDeck />
     </div>
-
-    <AppMockup />
-    <SourceMarquee />
+    <SourceStrip />
   </header>
 </template>

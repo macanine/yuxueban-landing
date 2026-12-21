@@ -6,4 +6,10 @@ import vue from '@vitejs/plugin-vue'
 export default defineConfig({
   base: './',
   plugins: [vue()],
+  ssgOptions: {
+    // Vite 的服务端构建把组件内的本地图像写成根路径。单页预渲染后还原相对引用。
+    onPageRendered(_, html) {
+      return html.replace(/(<img\b[^>]*?\ssrc=")\/(?!\/)/g, '$1./')
+    },
+  },
 })

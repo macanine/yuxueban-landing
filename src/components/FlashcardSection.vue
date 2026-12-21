@@ -1,38 +1,40 @@
 <script setup lang="ts">
-import FlipCard from './FlipCard.vue'
-import SectionHead from './SectionHead.vue'
+import { ref } from 'vue'
+import { cards } from '../lessons'
+import { useStudy } from '../composables/useStudy'
+import Icon from './Icon.vue'
+
+const { saved, start } = useStudy()
+const flipped = ref<Set<string>>(new Set())
+function flip(id: string) {
+  if (flipped.value.has(id)) flipped.value.delete(id)
+  else flipped.value.add(id)
+}
 </script>
 
 <template>
-  <section class="block" id="cards">
-    <span class="dots-orn tl"></span>
-    <div class="container">
-      <SectionHead eyebrow="Flashcards">
-        <template #title>闪卡，是语学伴的<span class="hl">最小单位</span></template>
-        <template #desc>任何素材都会被 AI 拆解为带语境的闪卡：正面是表达，背面是释义、例句与来源。</template>
-      </SectionHead>
-      <div class="flip-hint-wrap reveal" v-reveal>
-        <span class="flip-hint">
-          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 0 1 15.3-6.4L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-15.3 6.4L3 16"/><path d="M3 21v-5h5"/></svg>
-          悬停或轻点卡片，翻开看看
+  <section class="section container" id="cards">
+    <div class="section-title">
+      <div>
+        <div class="label">互动闪卡</div>
+        <h2>还记得它的意思吗？</h2>
+      </div>
+      <button type="button" class="text-button" @click="start(saved.length ? 'saved' : 'practice')">
+        {{ saved.length ? '练习我的收藏（' + saved.length + '）' : '试试语境练习' }} <Icon name="right" />
+      </button>
+    </div>
+    <div class="flips">
+      <button type="button" v-for="card in cards.slice(2)" :key="card.id" class="flip" @click="flip(card.id)"
+        :aria-expanded="flipped.has(card.id)" :aria-label="flipped.has(card.id) ? card.term + '，' + card.meaning + '。' + card.example.join('') + card.translation : '翻开 ' + card.term">
+        <span class="flip-source"><img :src="card.icon" :alt="card.iconLabel || ''">{{ card.source }}</span>
+        <span v-if="!flipped.has(card.id)" class="flip-term" lang="en">{{ card.term }}</span>
+        <span v-else class="flip-meaning">
+          <strong>{{ card.meaning }}</strong>
+          <span lang="en">{{ card.example[0] }}<b>{{ card.example[1] }}</b>{{ card.example[2] }}</span>
+          {{ card.translation }}
         </span>
-      </div>
-      <div class="grid grid-3">
-        <FlipCard name="hit different" cat="# 短视频 · B1" mean="感觉格外不一样" foot="🎬 来自短视频收藏 · 已复习 3 次">
-          <template #head>hit different</template>
-          <template #eg>This song <em>hits different</em> at 2 a.m.</template>
-        </FlipCard>
-
-        <FlipCard name="The evidence suggests that" cat="# 雅思写作 · B2" mean="有证据表明……" foot="📄 来自剑桥雅思 Unit 3 · Task 2 可直接套用">
-          <template #head>The evidence<br>suggests that…</template>
-          <template #eg><em>The evidence suggests that</em> remote work raises output.</template>
-        </FlipCard>
-
-        <FlipCard name="not gonna lie" cat="# 日常口语 · B1" mean="说实话 / 不瞒你说" foot="📌 来自 X · 推文截图 · 社媒高频缩写">
-          <template #head>not gonna lie<br>(NGL)</template>
-          <template #eg><em>NGL</em>, that ending caught me off guard.</template>
-        </FlipCard>
-      </div>
+        <span class="flip-hint">{{ flipped.has(card.id) ? '返回正面' : '点击翻面' }}<Icon name="flip" /></span>
+      </button>
     </div>
   </section>
 </template>
