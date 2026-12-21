@@ -3,6 +3,7 @@ import { ref, watch, onBeforeUnmount } from 'vue'
 import type { Card } from '../lessons'
 import Icon from './Icon.vue'
 
+const emit = defineEmits<{ playback: [clip: HTMLAudioElement, playing: boolean] }>()
 const props = defineProps<{ card: Card }>()
 const recordings = import.meta.glob<string>('../assets/voice/*.mp3', { eager: true, import: 'default' })
 const playing = ref(false)
@@ -10,6 +11,7 @@ const failed = ref(false)
 let audio: HTMLAudioElement | undefined
 
 function stop() {
+  if (audio) emit('playback', audio, false)
   audio?.pause()
   audio = undefined
   playing.value = false
@@ -25,6 +27,7 @@ async function listen() {
   clip.onended = () => { if (clip === audio) stop() }
   try {
     await clip.play()
+    if (clip === audio) emit('playback', clip, true)
   } catch {
     if (clip === audio) {
       stop()

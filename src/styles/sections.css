@@ -57,18 +57,25 @@
 .dialogue p + p { justify-self: end; background: #c5f9df; border-radius: 16px 16px 2px; }
 .flips { display: grid; grid-template-columns: repeat(3,1fr); gap: 22px; margin-top: 46px; }
 .flip {
-  min-height: clamp(245px, 20vw, 286px); padding: clamp(20px,2vw,35px); display: flex; flex-direction: column;
-  justify-content: space-between; align-items: flex-start; text-align: left; border-radius: 26px; background: #e0faec;
+  min-height: clamp(245px, 20vw, 286px); --inset: clamp(20px,2vw,35px); display: grid;
+  text-align: left; border-radius: 26px; perspective: 1100px; --paper: #e0faec;
   transition: transform .3s var(--ease);
 }
-.flip:nth-child(2) { background: #fff3d8; }
-.flip:nth-child(3) { background: #e9edff; }
+.flip:nth-child(2) { --paper: #fff3d8; }
+.flip:nth-child(3) { --paper: #e9edff; }
 .flip:nth-child(2) img { width: 32px; height: 14px; object-fit: cover; }
 .flip-term { font: 700 clamp(25px, 2.77vw, 40px)/1.2 var(--english); letter-spacing: -.04em; }
 .flip-hint { width: 100%; justify-content: space-between; color: #425149; font-size: 13px; font-weight: 400; }
 .flip-hint svg { transition: transform .45s var(--ease); }
 .flip[aria-expanded=true] svg { transform: rotate(180deg); }
-.flip-meaning, .flip-term { animation: appear .3s var(--ease); }
+.flip-side {
+  display: flex; flex-direction: column; justify-content: space-between; align-items: flex-start; padding: var(--inset);
+  grid-area: 1 / 1; background: var(--paper); border-radius: inherit; backface-visibility: hidden;
+  transition: transform .55s cubic-bezier(.4,.05,.2,1);
+}
+.flip .reverse { transform: rotateY(180deg); }
+.flip[aria-expanded=true] .front { transform: rotateY(-180deg); }
+.flip[aria-expanded=true] .reverse { transform: rotateY(0); }
 .flip-meaning { display: grid; gap: 6px; font-size: 14px; margin-block: 12px; }
 .flip-meaning strong { font-size: clamp(17px,1.4vw,21px); }
 .flip-meaning span { font: 16px/1.4 var(--english); }

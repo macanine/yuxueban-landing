@@ -83,7 +83,7 @@
   .steps button { padding-block: 16px; font-size: 18px; }
   .steps p { margin-right: 0; }
   .flips { gap: 12px; }
-  .flip { min-height: 245px; padding: 18px; border-radius: 20px; }
+  .flip { min-height: 245px; --inset: 18px; border-radius: 20px; }
   .flip-meaning, .flip-source, .flip-hint { font-size: 12px; }
   .scene-panel .prompt { font-size: 18px; }
   .section .scene-panel p:not(.prompt) { font-size: 14px; }
@@ -101,7 +101,7 @@
   .stage::after { width: min(42px,10%); bottom: 3%; }
   .section-title { align-items: flex-start; flex-direction: column; gap: 9px; }
   .flips { margin-top: 18px; grid-template-columns: 1fr; gap: 14px; }
-  .flip { padding: 22px 24px; min-height: 196px; }
+  .flip { --inset: 22px 24px; min-height: 196px; }
   .flip-term { font-size: 30px; }
   .flip-meaning, .flip-source, .flip-hint { font-size: 13px; }
   #scenes .lead { margin: 16px 0 20px; }

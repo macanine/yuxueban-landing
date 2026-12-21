@@ -41,10 +41,12 @@ h1 span svg {
   background: linear-gradient(156deg, #fff 59%, #fafffc); border: 1px solid white;
   box-shadow: inset 0 0 0 1px #11251d07, 0 1px 3px #34483f0b, 0 9px 24px #144d3610, 0 25px 56px -14px #11452f29;
 }
+.perch { position: absolute; inset: 1px; transform: rotate(5deg); pointer-events: none; z-index: 3; }
 .bird {
-  position: absolute; width: 53%; bottom: 94%; right: .5%; user-select: none; pointer-events: none;
+  position: absolute; width: 53%; aspect-ratio: 5/4; bottom: 94%; right: .5%; user-select: none; pointer-events: none;
   filter: drop-shadow(0 5px 4px #09342314);
 }
+.bird img, .bird canvas { position: absolute; width: 100%; height: 100%; inset: 0; }
 .card-content { flex: 1; }
 .term { display: flex; gap: 2.8cqw; align-items: center; font-family: var(--english); }
 .term h2 { font-size: 7.1cqw; line-height: 1.14; letter-spacing: -.032em; font-weight: 700; }

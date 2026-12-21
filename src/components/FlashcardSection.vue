@@ -26,14 +26,20 @@ function flip(id: string) {
     <div class="flips">
       <button type="button" v-for="card in cards.slice(2)" :key="card.id" class="flip" @click="flip(card.id)"
         :aria-expanded="flipped.has(card.id)" :aria-label="flipped.has(card.id) ? card.term + '，' + card.meaning + '。' + card.example.join('') + card.translation : '翻开 ' + card.term">
-        <span class="flip-source"><img :src="card.icon" :alt="card.iconLabel || ''">{{ card.source }}</span>
-        <span v-if="!flipped.has(card.id)" class="flip-term" lang="en">{{ card.term }}</span>
-        <span v-else class="flip-meaning">
-          <strong>{{ card.meaning }}</strong>
-          <span lang="en">{{ card.example[0] }}<b>{{ card.example[1] }}</b>{{ card.example[2] }}</span>
-          {{ card.translation }}
+        <span class="flip-side front">
+          <span class="flip-source"><img :src="card.icon" :alt="card.iconLabel || ''">{{ card.source }}</span>
+          <span class="flip-term" lang="en">{{ card.term }}</span>
+          <span class="flip-hint">点击翻面<Icon name="flip" /></span>
         </span>
-        <span class="flip-hint">{{ flipped.has(card.id) ? '返回正面' : '点击翻面' }}<Icon name="flip" /></span>
+        <span class="flip-side reverse">
+          <span class="flip-source" lang="en">{{ card.term }}</span>
+          <span class="flip-meaning">
+            <strong>{{ card.meaning }}</strong>
+            <span lang="en">{{ card.example[0] }}<b>{{ card.example[1] }}</b>{{ card.example[2] }}</span>
+            {{ card.translation }}
+          </span>
+          <span class="flip-hint">返回正面<Icon name="flip" /></span>
+        </span>
       </button>
     </div>
   </section>

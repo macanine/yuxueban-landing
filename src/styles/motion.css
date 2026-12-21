@@ -1,7 +1,71 @@
-.card-text { animation: appear .32s var(--ease); }
-.listen.playing { animation: sound .75s ease-in-out infinite alternate; }
 @keyframes appear { from { opacity: .4; transform: translateX(6px); } }
+@keyframes arrive { from { opacity: .05; transform: translateY(14px); } }
+@keyframes draw { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0); } }
+@keyframes unfold {
+  from { transform: translate(3%,9%) rotate(-6deg) scale(.92); opacity: .25; }
+  72% { transform: translateY(-3px) rotate(1deg); }
+}
+@keyframes peek {
+  from { transform: translateY(88%); clip-path: inset(0 0 94%); }
+  65% { transform: translateY(-4%); clip-path: inset(0); }
+  to { transform: none; clip-path: inset(0); }
+}
+@keyframes twinkle {
+  0%, 100% { translate: 0 0; rotate: -6deg; }
+  50% { translate: 0 -10px; rotate: 9deg; scale: 1.07; }
+}
+@keyframes signal {
+  0%, 100% { scale: .78; opacity: .6; }
+  55% { scale: 1.1; opacity: 1; }
+}
+@keyframes fan { to { rotate: -2deg; translate: -1% .6%; } }
 @keyframes sound { to { background: #b9f5d2; box-shadow: 0 0 0 5px #00bb681a; } }
+@keyframes volume { to { transform: scaleY(.4); } }
+@keyframes save { 40% { transform: scale(1.32) rotate(-10deg); } }
+@keyframes deal {
+  from { opacity: .7; transform: translate(0,2%) rotate(-4deg) scale(.95); }
+  72% { transform: translateY(-.8%) rotate(5.8deg); }
+  to { opacity: 1; transform: rotate(5deg); }
+}
+@keyframes pull {
+  from { opacity: 1; transform: rotate(5deg); }
+  65% { opacity: 1; }
+  to { opacity: 0; transform: translate(var(--slide), 9%) rotate(var(--angle)) scale(.92); }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .hero-copy > * { animation: arrive .62s var(--ease) backwards; }
+  .hero-copy h1 { animation-delay: .06s; }
+  .hero-copy p { animation-delay: .13s; }
+  .hero-actions { animation-delay: .2s; }
+  h1 span svg { animation: draw .5s var(--ease) .46s backwards; }
+  .deck-art { animation: unfold .79s var(--ease) backwards; }
+  .deck-controls { animation: arrive .56s var(--ease) .27s backwards; }
+  .bird { animation: peek .65s var(--ease) .33s backwards; }
+  .spark, .jade { animation: twinkle 4.3s ease-in-out infinite; }
+  .jade { animation-delay: -1.8s; }
+  .paper.back { animation: fan 3.4s ease-in-out infinite alternate; }
+  .accent { transform-origin: 0% 100%; animation: signal .48s ease-in-out .8s 2; }
+  .speaking .accent { animation: signal .37s ease-in-out infinite; }
+  .listen.playing { animation: sound .54s ease-in-out infinite alternate; }
+  .save[aria-pressed=true] svg { animation: save .4s var(--ease); }
+  .next-enter-active, .previous-enter-active { animation: deal .5s var(--ease); }
+  .next-leave-active, .previous-leave-active {
+    --slide: -24%; --angle: -10deg; pointer-events: none; z-index: 2;
+    animation: pull .32s ease-in-out forwards;
+  }
+  .previous-leave-active { --slide: 24%; --angle: 18deg; }
+  .wave i { animation: volume .55s ease-in-out infinite alternate; }
+  .wave i:nth-child(2n) { animation-delay: -.37s; }
+  .wave i:nth-child(3n) { animation-duration: .76s; }
+  .wave i:nth-child(5n) { animation-delay: -.82s; }
+  @supports (animation-timeline: view()) {
+    .section .label, .section h2, .flips, .cta, #stage, .scene-tabs {
+      animation: arrive linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 52%;
+    }
+  }
+}
 @media (prefers-reduced-motion: reduce) {
   :root { scroll-behavior: auto; }
   *, *::before, *::after { animation: none !important; transition: none !important; }
