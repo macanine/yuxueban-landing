@@ -1,9 +1,0 @@
-.cta { display: flex; justify-content: space-between; align-items: center; gap: 24px; padding: 64px 7%; border-radius: 32px; background: linear-gradient(120deg, #dffbee, #b6fad6); }
-.cta h2 { margin: 0; }
-.cta p { margin-top: 14px; color: #345545; }
-footer { display: flex; align-items: center; gap: 28px; padding-block: 54px; color: var(--muted); font-size: 14px; }
-footer .logo { font-size: 18px; color: var(--ink); }
-footer .logo img { width: 30px; height: 30px; }
-footer a:last-child { margin-left: auto; display: inline-flex; align-items: center; gap: 8px; }
-footer a:last-child:hover { color: var(--deep); }
-footer svg { width: 16px; }

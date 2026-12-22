@@ -4,11 +4,11 @@ import App from './App.vue'
 import './styles/base.css'
 import './styles/nav.css'
 import './styles/hero.css'
-import './styles/sections.css'
-import './styles/showcase.css'
-import './styles/footer.css'
-import './styles/responsive.css'
-import './styles/motion.css'
+import './styles/journey.css'
+import './styles/theatre.css'
+import './styles/scenes.css'
+import './styles/closing.css'
+import './styles/study.css'
 
 export const createApp = ViteSSG(App, ({ head }) => {
   head?.push({

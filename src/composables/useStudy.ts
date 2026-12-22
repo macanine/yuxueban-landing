@@ -1,7 +1,7 @@
 import { inject, onMounted, provide, ref, type InjectionKey } from 'vue'
 import { cards, type Card } from '../lessons'
 
-type Activity = 'tour' | 'practice' | 'saved' | Card
+type Activity = 'practice' | 'saved' | Card
 const key: InjectionKey<ReturnType<typeof provideStudy>> = Symbol('study')
 const storageKey = 'yuxueban:saved:v1'
 

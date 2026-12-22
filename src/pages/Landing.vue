@@ -1,17 +1,17 @@
 <script setup lang="ts">
 import HeroSection from '../components/HeroSection.vue'
-import WorkflowSection from '../components/WorkflowSection.vue'
-import FlashcardSection from '../components/FlashcardSection.vue'
+import JourneySection from '../components/JourneySection.vue'
+import WordTheatre from '../components/WordTheatre.vue'
 import ScenesSection from '../components/ScenesSection.vue'
 import FaqSection from '../components/FaqSection.vue'
-import CtaBand from '../components/CtaBand.vue'
+import FinaleSection from '../components/FinaleSection.vue'
 </script>
 
 <template>
   <HeroSection />
-  <WorkflowSection />
-  <FlashcardSection />
+  <JourneySection />
+  <WordTheatre />
   <ScenesSection />
   <FaqSection />
-  <CtaBand />
+  <FinaleSection />
 </template>

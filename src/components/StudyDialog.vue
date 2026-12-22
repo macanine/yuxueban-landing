@@ -1,51 +1,29 @@
 <script setup lang="ts">
-import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { computed, nextTick, onMounted, ref } from 'vue'
 import { useStudy } from '../composables/useStudy'
-import { cards, steps, type Card } from '../lessons'
+import { useVoice } from '../composables/useVoice'
+import { cards, type Card } from '../lessons'
 import Icon from './Icon.vue'
 import ListenButton from './ListenButton.vue'
-import StageVisual from './StageVisual.vue'
 
 const { activity, saved, start } = useStudy()
+const { stop } = useVoice()
 const dialog = ref<HTMLDialogElement>()
 const heading = ref<HTMLElement>()
-const tour = computed(() => activity.value === 'tour')
-const slide = ref(0)
-const autoplay = ref(false)
-let timer: number | undefined
 const savedCards = cards.filter(c => saved.value.includes(c.id))
 const entry = activity.value
 const singleCard = entry && typeof entry === 'object' ? entry : null
 const deck = ref<Card[]>(singleCard ? [singleCard] : entry === 'saved' ? savedCards : cards)
 const question = ref(0)
 const current = computed(() => deck.value[question.value])
+const parts = computed(() => current.value.question.split('___'))
 const answer = ref('')
 const errors = ref<Card[]>([])
+const right = computed(() => answer.value === current.value?.term)
 
-function moveTo(index: number) {
-  autoplay.value = false
-  slide.value = index
-}
-function schedule() {
-  window.clearTimeout(timer)
-  if (!autoplay.value || document.hidden || !tour.value) return
-  timer = window.setTimeout(() => {
-    slide.value++
-    if (slide.value === steps.length - 1) autoplay.value = false
-    else schedule()
-  }, 5500)
-}
-watch(autoplay, schedule)
-onMounted(() => {
-  dialog.value?.showModal()
-  if (tour.value && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) autoplay.value = true
-  document.addEventListener('visibilitychange', schedule)
-})
-onBeforeUnmount(() => {
-  window.clearTimeout(timer)
-  document.removeEventListener('visibilitychange', schedule)
-})
+onMounted(() => dialog.value?.showModal())
 function close() {
+  stop()
   dialog.value?.close()
   activity.value = null
 }
@@ -60,7 +38,6 @@ function advance() {
   nextTick(() => heading.value?.focus())
 }
 function restart(group: Card[]) {
-  autoplay.value = false
   start('practice')
   deck.value = group
   errors.value = []
@@ -72,64 +49,60 @@ function restart(group: Card[]) {
 
 <template>
   <dialog ref="dialog" class="study" aria-labelledby="study-heading" @cancel.prevent="close"
-    @click.self="close">
-    <div class="study-inner">
-      <button type="button" class="round dismiss" aria-label="关闭" @click="close"><Icon name="close" /></button>
-      <template v-if="tour">
-        <div class="label">产品演示 · {{ slide + 1 }} / {{ steps.length }}</div>
-        <h2 id="study-heading" aria-live="polite">{{ steps[slide].title }}</h2>
-        <p>{{ steps[slide].detail }}</p>
-        <StageVisual :step="slide" />
-        <div class="study-actions">
-          <button v-if="slide < steps.length - 1" type="button" class="round" :aria-label="autoplay ? '暂停演示' : '播放演示'"
-            @click="autoplay = !autoplay"><Icon :name="autoplay ? 'pause' : 'play'" /></button>
-          <button v-else type="button" class="round" aria-label="重新播放" @click="slide = 0; autoplay = true"><Icon name="flip" /></button>
-          <button v-if="slide > 0" class="text-button" type="button" @click="moveTo(slide - 1)">上一步</button>
-          <button v-if="slide < steps.length - 1" type="button" class="button compact" @click="moveTo(slide + 1)">下一步 <Icon name="right" /></button>
-          <button v-else type="button" class="button compact" @click="restart(cards)">试试练习 <Icon name="right" /></button>
-        </div>
-      </template>
-      <template v-else-if="current">
-        <div class="label">示例练习 · {{ question + 1 }} / {{ deck.length }}</div>
-        <h2 id="study-heading" ref="heading" tabindex="-1">选出合适的表达</h2>
-        <p class="question" lang="en">{{ current.question }}</p>
-        <div class="options">
-          <button type="button" class="option" v-for="(choice, i) in current.choices" :key="choice"
-            :disabled="!!answer" :class="{ correct: answer && choice === current.term, wrong: answer === choice && choice !== current.term }"
-            @click="submit(choice)">
-            <span>{{ ['A', 'B', 'C'][i] }}</span>{{ choice }}
-            <Icon v-if="answer && (answer === choice || choice === current.term)" :name="choice === current.term ? 'check' : 'close'" />
-          </button>
-        </div>
+    :class="{ right: answer && right, missed: answer && !right, finished: !current }">
+    <div class="study-bar">
+      <ol class="study-progress" :aria-label="current ? `第 ${question + 1} 题，共 ${deck.length} 题` : '已完成'">
+        <li v-for="(item, i) in deck" :key="item.id"
+          :class="{ done: i < question || (i === question && answer), bad: errors.includes(item), now: i === question }"></li>
+      </ol>
+      <button type="button" class="round" aria-label="关闭" @click="close"><Icon name="close" /></button>
+    </div>
+
+    <div v-if="current" class="study-main" :key="current.id">
+      <h2 id="study-heading" ref="heading" tabindex="-1">选出合适的表达</h2>
+      <p class="question" lang="en">{{ parts[0] }}<span class="blank" :class="{ filled: answer }"><span
+        :key="answer">{{ answer ? current.term : '　　　' }}</span></span>{{ parts[1] }}</p>
+      <div class="options">
+        <button v-for="(choice, i) in current.choices" :key="choice" type="button" class="option" lang="en"
+          :style="{ '--i': i }" :disabled="!!answer"
+          :class="{ correct: answer && choice === current.term, wrong: answer === choice && choice !== current.term }"
+          @click="submit(choice)">
+          <span>{{ ['A', 'B', 'C'][i] }}</span>{{ choice }}
+          <Icon v-if="answer && (answer === choice || choice === current.term)" :name="choice === current.term ? 'check' : 'close'" />
+        </button>
+      </div>
+      <div class="study-foot">
         <div aria-live="polite">
           <div v-if="answer" class="feedback">
-            <strong>{{ answer === current.term ? '答对了！' : '正确答案是 ' }}{{ current.term }} <ListenButton :card="current" /></strong>
-            <p>{{ current.hint }}</p>
+            <ListenButton :card="current" />
+            <div>
+              <strong>{{ right ? '答对了！' : '正确答案是 ' }}<span lang="en">{{ current.term }}</span></strong>
+              <p>{{ current.hint }}</p>
+            </div>
           </div>
-          <p v-else class="practice-tip">根据句子选择一项，即可查看答案。</p>
+          <p v-else>根据句子选择一项，即可查看答案。</p>
         </div>
-        <div class="study-actions">
-          <button v-if="!answer && !question && savedCards.length && deck.length === cards.length && deck.length !== savedCards.length" type="button"
-            class="text-button" @click="restart(savedCards)">只练收藏（{{ savedCards.length }}）<Icon name="bookmark" /></button>
-          <button v-if="answer" type="button" class="button compact" @click="advance">
-            {{ question + 1 === deck.length ? '查看结果' : '下一题' }} <Icon name="right" />
-          </button>
-        </div>
-      </template>
-      <div v-else class="result">
-        <img src="../assets/spark.webp" alt="" width="55">
+        <button v-if="answer" type="button" class="button big" @click="advance">
+          {{ question + 1 === deck.length ? '查看结果' : '下一题' }} <Icon name="right" />
+        </button>
+        <button v-else-if="!question && savedCards.length && deck.length === cards.length && deck.length !== savedCards.length"
+          type="button" class="button ghost" @click="restart(savedCards)">只练收藏（{{ savedCards.length }}）<Icon name="bookmark" /></button>
+      </div>
+    </div>
+
+    <div v-else class="study-main result">
+      <p class="score" aria-hidden="true"><b>{{ deck.length - errors.length }}</b>/{{ deck.length }}</p>
+      <div>
         <h2 id="study-heading" ref="heading" tabindex="-1">本轮答对 {{ deck.length - errors.length }} / {{ deck.length }} 题</h2>
         <p>{{ errors.length ? '再练一遍没掌握的表达。' : '全部答对！试着用今天学到的表达说一句话吧。' }}</p>
         <ul class="review-list">
-          <li v-for="card in (errors.length ? errors : deck)" :key="card.id">
-            <b lang="en">{{ card.term }}</b>{{ card.meaning }}
-          </li>
+          <li v-for="card in (errors.length ? errors : deck)" :key="card.id"><b lang="en">{{ card.term }}</b>{{ card.meaning }}</li>
         </ul>
         <div class="study-actions">
-          <button type="button" class="text-button" @click="close">完成</button>
-          <button type="button" class="button compact" @click="restart(errors.length ? errors : cards)">
+          <button type="button" class="button big" @click="restart(errors.length ? [...errors] : cards)">
             {{ errors.length ? '重练错题' : '再练一组' }} <Icon name="flip" />
           </button>
+          <button type="button" class="button ghost" @click="close">完成</button>
         </div>
       </div>
     </div>

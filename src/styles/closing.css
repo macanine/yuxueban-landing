@@ -1,0 +1,40 @@
+.faq { scroll-margin-top: 110px; display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 32px 40px; padding-bottom: clamp(100px, 12vw, 200px); }
+.faq h2 { position: sticky; top: 110px; align-self: start; }
+.faq details { border-top: 3px solid var(--ink); interpolate-size: allow-keywords; }
+.faq details:last-child { border-bottom: 3px solid var(--ink); }
+.faq summary { display: flex; align-items: center; justify-content: space-between; gap: 20px; padding: 24px 0; font-size: clamp(19px, 1.75vw, 28px); font-weight: 900; line-height: 1.35; letter-spacing: -.025em; list-style: none; transition: padding .45s var(--ease); }
+.faq summary::-webkit-details-marker { display: none; }
+.faq summary svg { width: 28px; height: 28px; stroke-width: 2.6; transition: transform .5s var(--spring); }
+@media (hover: hover) { .faq summary:hover { padding-left: 14px; } }
+.faq [open] summary svg { transform: rotate(135deg); }
+.faq details p { max-width: 38em; padding: 0 48px 28px 0; font-size: var(--text); }
+.faq details::details-content { height: 0; overflow: clip; transition: height .5s var(--ease), content-visibility .5s allow-discrete; }
+.faq details[open]::details-content { height: auto; }
+
+.finale { --bird: clamp(280px, min(36vw, 50svh), 640px); display: grid; justify-items: center; background: radial-gradient(circle at 50% calc(100% - var(--bird) * .365), #ff9d42 calc(var(--bird) * .6), #fff6d8 0 calc(var(--bird) * .745), #ffe794 0 calc(var(--bird) * .885), #ffdc6b 0 calc(var(--bird) * 1.2), #ffd354 0 calc(var(--bird) * 1.7), var(--sun) 0); }
+.finale-copy { position: relative; z-index: 2; padding: clamp(96px, 8vw, 132px) var(--gutter) 0; text-align: center; }
+.finale h2 { font-size: clamp(42px, 9.6vw, 176px); line-height: 1.08; letter-spacing: -.06em; margin-right: -.3em; }
+.finale-copy p { margin: 16px 0 28px; font-size: var(--text); font-weight: 650; }
+.finale-bird { margin-top: calc(var(--bird) * .44); }
+.footer { position: relative; z-index: 1; background: var(--night); color: #fff; }
+.footer .container { display: flex; align-items: center; gap: 24px; padding-block: 30px; font-size: 15px; }
+.footer a:last-child { display: flex; align-items: center; gap: 8px; margin-left: auto; min-height: 44px; font-weight: 650; }
+.footer :focus-visible { outline-color: var(--sun); }
+@media (max-width: 760px) {
+  .faq { grid-template-columns: minmax(0, 1fr); }
+  .faq h2 { position: static; }
+  .faq summary { padding: 19px 0; }
+  .faq details p { padding-right: 0; }
+  .footer .container { gap: 14px; font-size: 13px; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  @supports (animation-timeline: view()) {
+    .scenes-head h2, .faq h2 { animation: swell linear both; animation-timeline: view(); animation-range: entry 0% cover 34%; transform-origin: 0 100%; }
+    .finale h2 { animation: grow linear both; animation-timeline: view(); animation-range: entry 0% cover 34%; transform-origin: 50% 100%; }
+    .panels { animation: lift linear both; animation-timeline: view(); animation-range: entry 0% entry 60%; }
+    .finale-bird .raven { animation: rise linear both; animation-timeline: view(); animation-range: entry 0% entry 90%; }
+  }
+}
+@keyframes swell { from { transform: translateY(60%) scale(.72); } }
+@keyframes grow { from { transform: scale(.6); } }
+@keyframes lift { from { transform: translateY(140px) rotate(2.2deg); } }

@@ -1,0 +1,56 @@
+.study {
+  position: fixed; inset: 0; width: 100%; height: 100dvh; max-width: none; max-height: none; border: 0; overflow-y: auto; overscroll-behavior: contain;
+  background: var(--sky); color: var(--ink); transition: background .45s;
+}
+.study::backdrop { background: none; }
+.study[open] { display: flex; flex-direction: column; }
+.study.right { background: #5fe3a1; }
+.study.missed { background: var(--blush); }
+.study.finished { background: var(--sun); }
+html:has(.study[open]) { overflow: hidden; }
+.study-bar { position: sticky; top: 0; z-index: 2; display: flex; align-items: center; gap: 24px; padding: 20px var(--gutter); }
+.study-progress { flex: 1; display: flex; gap: 8px; }
+.study-progress li { position: relative; flex: 1; height: 12px; border-radius: 12px; background: #07281c24; overflow: clip; }
+.study-progress li::before { content: ''; position: absolute; inset: 0; border-radius: inherit; background: var(--ink); transform: translateX(-101%); transition: transform .6s var(--ease); }
+.study-progress .now::before { transform: translateX(-82%); }
+.study-progress .done::before { transform: none; }
+.study-progress .bad::before { background: var(--beak); }
+.study-main { flex: 1; display: flex; flex-direction: column; justify-content: center; width: 100%; max-width: 1240px; margin: 0 auto; padding: 12px var(--gutter) clamp(24px, 5svh, 64px); }
+.study h2 { font-size: clamp(20px, 1.9vw, 28px); letter-spacing: -.03em; }
+.question { margin: clamp(14px, 3svh, 28px) 0 clamp(24px, 5svh, 56px); font-size: clamp(28px, 4.7vw, 70px); font-weight: 800; line-height: 1.22; letter-spacing: -.045em; text-wrap: pretty; }
+.blank { display: inline-block; border-bottom: .09em solid var(--ink); line-height: 1.1; }
+.blank > span { display: inline-block; white-space: pre; }
+.blank.filled { padding: 0 .16em; border: 0; border-radius: .16em; background: var(--ink); color: #fff; }
+.study .options { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.study .option { min-height: 76px; font-size: 19px; }
+.study .option:disabled { cursor: default; color: var(--ink); }
+.study .option:disabled:not(.correct, .wrong) { opacity: .45; }
+.study .option.correct { color: #fff; }
+.study .option.wrong { background: #fff; box-shadow: inset 0 0 0 3px var(--beak); }
+.study-foot { display: flex; align-items: center; justify-content: space-between; gap: 16px 32px; min-height: 100px; margin-top: 20px; }
+.feedback { display: flex; align-items: center; gap: 16px; }
+.feedback .listen { background: #fff; }
+.feedback strong { font-size: 20px; font-weight: 900; }
+.feedback strong span { font-weight: 800; }
+.result { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; align-content: center; gap: 24px clamp(32px, 7vw, 120px); }
+.score { font: 850 clamp(90px, 13vw, 190px)/.85 var(--en); letter-spacing: -.07em; white-space: nowrap; }
+.score b { font-size: 2em; font-weight: inherit; }
+.study .result h2 { font-size: clamp(26px, 3.2vw, 48px); }
+.result .review-list { margin: 18px 0 28px; }
+.study-actions { display: flex; flex-wrap: wrap; gap: 12px; }
+@media (prefers-reduced-motion: no-preference) {
+  .study[open] { animation: open .7s var(--ease); }
+  .question { animation: settle .6s var(--ease) backwards; }
+  .study .option { animation: settle .6s var(--ease) calc(.08s + var(--i) * .06s) backwards; }
+  .study .option.wrong { animation: shiver .4s; }
+  .filled > span { animation: glyph .7s var(--spring); }
+  .feedback, .study-foot > .button { animation: settle .5s var(--ease) backwards; }
+  .score b { display: inline-block; animation: glyph 1s var(--spring) .1s backwards; }
+}
+@keyframes open { from { clip-path: circle(0 at 50% 100%); } to { clip-path: circle(150vmax at 50% 100%); } }
+@media (max-width: 760px) {
+  .study .options { grid-template-columns: minmax(0,1fr); gap: 10px; }
+  .study .option { min-height: 62px; }
+  .study-foot { flex-direction: column; align-items: stretch; min-height: 150px; justify-content: flex-start; }
+  .result { grid-template-columns: minmax(0,1fr); }
+}
