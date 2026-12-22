@@ -5,13 +5,12 @@
 }
 .nav.stuck .nav-inner { max-width: 760px; background: #fff; box-shadow: 0 10px 34px #041c1326; }
 .logo { display: flex; align-items: center; gap: 10px; font-size: 21px; font-weight: 900; letter-spacing: -.02em; white-space: nowrap; }
-.logo img { border-radius: 12px; transition: transform .6s var(--spring); }
-.logo:hover img { transform: rotate(-12deg) scale(1.08); }
 .nav.stuck .logo { padding-left: 6px; }
-.nav-links { display: flex; gap: 4px; }
-.nav-links a { padding: 9px 16px; border-radius: 99px; font-size: 15px; font-weight: 650; white-space: nowrap; transition: background .25s; }
+.nav-links { position: relative; display: flex; gap: 4px; }
+.nav-pill { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 99px; background: var(--sun); opacity: 0; transition: transform .55s var(--ease), width .55s var(--ease), opacity .3s; }
+.nav-links a { position: relative; padding: 9px 16px; border-radius: 99px; font-size: 15px; font-weight: 650; white-space: nowrap; transition: background .25s; }
 .nav-links a:hover { background: #07281c14; }
-.nav-links a[aria-current] { background: var(--sun); }
+.nav-links a[aria-current]:hover { background: none; }
 .nav-actions { display: flex; gap: 8px; }
 .nav-toggle { display: none; position: relative; width: 44px; height: 44px; border-radius: 50%; background: #fff; }
 .nav.stuck .nav-toggle { background: var(--foam); }
@@ -24,6 +23,7 @@
   .nav.stuck .nav-inner { max-width: 100%; }
   .nav-toggle { display: block; }
   .nav-actions, .logo { position: relative; z-index: 2; }
+  .nav-pill { display: none; }
   .nav-links {
     position: fixed; inset: 0; z-index: 1; flex-direction: column; justify-content: center; gap: 6px; padding: 90px 24px 40px;
     background: var(--sun); clip-path: circle(0 at calc(100% - 42px) 38px); visibility: hidden;

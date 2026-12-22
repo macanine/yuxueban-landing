@@ -1,4 +1,5 @@
 .faq { scroll-margin-top: 110px; display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 32px 40px; padding-bottom: clamp(100px, 12vw, 200px); }
+
 .faq h2 { position: sticky; top: 110px; align-self: start; }
 .faq details { border-top: 3px solid var(--ink); interpolate-size: allow-keywords; }
 .faq details:last-child { border-bottom: 3px solid var(--ink); }
@@ -11,30 +12,32 @@
 .faq details::details-content { height: 0; overflow: clip; transition: height .5s var(--ease), content-visibility .5s allow-discrete; }
 .faq details[open]::details-content { height: auto; }
 
-.finale { --bird: clamp(280px, min(36vw, 50svh), 640px); display: grid; justify-items: center; background: radial-gradient(circle at 50% calc(100% - var(--bird) * .365), #ff9d42 calc(var(--bird) * .6), #fff6d8 0 calc(var(--bird) * .745), #ffe794 0 calc(var(--bird) * .885), #ffdc6b 0 calc(var(--bird) * 1.2), #ffd354 0 calc(var(--bird) * 1.7), var(--sun) 0); }
-.finale-copy { position: relative; z-index: 2; padding: clamp(96px, 8vw, 132px) var(--gutter) 0; text-align: center; }
-.finale h2 { font-size: clamp(42px, 9.6vw, 176px); line-height: 1.08; letter-spacing: -.06em; margin-right: -.3em; }
-.finale-copy p { margin: 16px 0 28px; font-size: var(--text); font-weight: 650; }
-.finale-bird { margin-top: calc(var(--bird) * .44); }
+/* 标题、按钮和渡鸦在一屏内同时出现，渡鸦的大小由剩余高度反推 */
+.finale {
+  --title: min(9vw, 15.5svh, 170px);
+  --copy: calc(clamp(84px, 11svh, 124px) + var(--title) * 1.1 + 164px);
+  --bird: clamp(230px, min(40vw, (100svh - 88px - var(--copy)) / 1.02), 620px);
+  display: grid; grid-template-rows: auto 1fr; justify-items: center;
+  background: radial-gradient(circle at 50% calc(100% - var(--bird) * .365), var(--sun) calc(var(--bird) * .6), #7af0a6 0 calc(var(--bird) * .86), #35dc7a 0 calc(var(--bird) * 1.25), var(--leaf) 0);
+}
+.finale-copy { position: relative; z-index: 2; padding: clamp(84px, 11svh, 124px) var(--gutter) 0; text-align: center; }
+.finale h2 { font-size: var(--title); line-height: 1.1; letter-spacing: -.06em; margin-right: -.3em; white-space: nowrap; }
+.finale-copy p { margin: 12px 0 22px; font-size: var(--text); font-weight: 650; }
+.finale-bird { align-self: end; margin-top: calc(var(--bird) * .16); }
 .footer { position: relative; z-index: 1; background: var(--night); color: #fff; }
-.footer .container { display: flex; align-items: center; gap: 24px; padding-block: 30px; font-size: 15px; }
+.footer .container { display: flex; align-items: center; gap: 24px; padding-block: 20px; font-size: 15px; }
 .footer a:last-child { display: flex; align-items: center; gap: 8px; margin-left: auto; min-height: 44px; font-weight: 650; }
 .footer :focus-visible { outline-color: var(--sun); }
 @media (max-width: 760px) {
+  .finale { --title: 11.4vw; }
   .faq { grid-template-columns: minmax(0, 1fr); }
   .faq h2 { position: static; }
   .faq summary { padding: 19px 0; }
   .faq details p { padding-right: 0; }
   .footer .container { gap: 14px; font-size: 13px; }
 }
-@media (prefers-reduced-motion: no-preference) {
-  @supports (animation-timeline: view()) {
-    .scenes-head h2, .faq h2 { animation: swell linear both; animation-timeline: view(); animation-range: entry 0% cover 34%; transform-origin: 0 100%; }
-    .finale h2 { animation: grow linear both; animation-timeline: view(); animation-range: entry 0% cover 34%; transform-origin: 50% 100%; }
-    .panels { animation: lift linear both; animation-timeline: view(); animation-range: entry 0% entry 60%; }
-    .finale-bird .raven { animation: rise linear both; animation-timeline: view(); animation-range: entry 0% entry 90%; }
-  }
-}
-@keyframes swell { from { transform: translateY(60%) scale(.72); } }
-@keyframes grow { from { transform: scale(.6); } }
-@keyframes lift { from { transform: translateY(140px) rotate(2.2deg); } }
+/* 入场由 useReveal 触发，播放时长固定 */
+.waiting { opacity: 0; }
+.waiting.seen { opacity: 1; animation: lift .85s var(--ease) backwards; }
+.finale-bird.waiting.seen { animation-name: rise; animation-duration: 1s; }
+@keyframes lift { from { transform: translateY(48px); opacity: 0; } }

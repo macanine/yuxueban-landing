@@ -4,8 +4,8 @@
 }
 .study::backdrop { background: none; }
 .study[open] { display: flex; flex-direction: column; }
-.study.right { background: #5fe3a1; }
-.study.missed { background: var(--blush); }
+.study.right { background: var(--fresh); }
+.study.missed { background: var(--wrong); }
 .study.finished { background: var(--sun); }
 html:has(.study[open]) { overflow: hidden; }
 .study-bar { position: sticky; top: 0; z-index: 2; display: flex; align-items: center; gap: 24px; padding: 20px var(--gutter); }
@@ -14,7 +14,7 @@ html:has(.study[open]) { overflow: hidden; }
 .study-progress li::before { content: ''; position: absolute; inset: 0; border-radius: inherit; background: var(--ink); transform: translateX(-101%); transition: transform .6s var(--ease); }
 .study-progress .now::before { transform: translateX(-82%); }
 .study-progress .done::before { transform: none; }
-.study-progress .bad::before { background: var(--beak); }
+.study-progress .bad::before { background: #e2563a; }
 .study-main { flex: 1; display: flex; flex-direction: column; justify-content: center; width: 100%; max-width: 1240px; margin: 0 auto; padding: 12px var(--gutter) clamp(24px, 5svh, 64px); }
 .study h2 { font-size: clamp(20px, 1.9vw, 28px); letter-spacing: -.03em; }
 .question { margin: clamp(14px, 3svh, 28px) 0 clamp(24px, 5svh, 56px); font-size: clamp(28px, 4.7vw, 70px); font-weight: 800; line-height: 1.22; letter-spacing: -.045em; text-wrap: pretty; }
@@ -26,7 +26,7 @@ html:has(.study[open]) { overflow: hidden; }
 .study .option:disabled { cursor: default; color: var(--ink); }
 .study .option:disabled:not(.correct, .wrong) { opacity: .45; }
 .study .option.correct { color: #fff; }
-.study .option.wrong { background: #fff; box-shadow: inset 0 0 0 3px var(--beak); }
+.study .option.wrong { background: #fff; box-shadow: inset 0 0 0 3px #e2563a; }
 .study-foot { display: flex; align-items: center; justify-content: space-between; gap: 16px 32px; min-height: 100px; margin-top: 20px; }
 .feedback { display: flex; align-items: center; gap: 16px; }
 .feedback .listen { background: #fff; }

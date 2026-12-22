@@ -6,6 +6,8 @@ import {
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js'
 
 export interface Pose {
+  /** 困意，0 清醒，1 睡着 */
+  drowsy: number
   /** 目光方向，-1 到 1，y 向上为正 */
   x: number
   y: number
@@ -39,8 +41,8 @@ function attach(part: Group | Mesh, yaw: number, pitch: number, lift = 0) {
   return part
 }
 
-function blob(material: MeshPhysicalMaterial, x: number, y: number, z: number) {
-  const mesh = new Mesh(new SphereGeometry(1, 48, 32), material)
+function blob(material: MeshPhysicalMaterial, x: number, y: number, z: number, detail = 28) {
+  const mesh = new Mesh(new SphereGeometry(1, detail, Math.round(detail * .7)), material)
   mesh.scale.set(x, y, z)
   return mesh
 }
@@ -49,7 +51,7 @@ function earcup(side: number, green: MeshPhysicalMaterial, dark: MeshPhysicalMat
   const cup = new Group()
   const ring = (points: number[][], material: MeshPhysicalMaterial) => {
     const curve = new CatmullRomCurve3(points.map(([x, y]) => new Vector3(x, y, 0)), false, 'catmullrom', .35)
-    const mesh = new Mesh(new LatheGeometry(curve.getPoints(60).map(p => new Vector2(Math.max(0, p.x), p.y)), 72), material)
+    const mesh = new Mesh(new LatheGeometry(curve.getPoints(26).map(p => new Vector2(Math.max(0, p.x), p.y)), 48), material)
     mesh.castShadow = mesh.receiveShadow = true
     cup.add(mesh)
   }
@@ -81,10 +83,12 @@ function headband(): BufferGeometry {
     const a = Math.PI * (i / 40)
     return new Vector3(Math.cos(a) * 2.72, Math.sin(a) * 2.76 + .05, 0)
   })
-  return new ExtrudeGeometry(section, { steps: 120, extrudePath: new CatmullRomCurve3(arc), curveSegments: 10 })
+  return new ExtrudeGeometry(section, { steps: 56, extrudePath: new CatmullRomCurve3(arc), curveSegments: 5 })
 }
 
-export function createRaven(canvas: HTMLCanvasElement) {
+/** 分几步搭好场景，步与步之间让出线程，着色器用异步编译 */
+export async function createRaven(canvas: HTMLCanvasElement | OffscreenCanvas) {
+  const pause = () => new Promise<void>(done => setTimeout(done))
   const renderer = new WebGLRenderer({ canvas, alpha: true, antialias: true, powerPreference: 'high-performance' })
   renderer.toneMapping = NoToneMapping
   renderer.shadowMap.enabled = true
@@ -93,14 +97,15 @@ export function createRaven(canvas: HTMLCanvasElement) {
   const scene = new Scene()
   const pmrem = new PMREMGenerator(renderer)
   const env = pmrem.fromScene(new RoomEnvironment(), .05)
+  await pause()
   scene.environment = env.texture
   scene.environmentIntensity = .42
   scene.add(new AmbientLight('#e6f4ff', .95))
   const key = new DirectionalLight('#fff8ee', 1.5)
   key.position.set(-4.5, 7.5, 8)
   key.castShadow = true
-  key.shadow.mapSize.set(1024, 1024)
-  key.shadow.radius = 7
+  key.shadow.mapSize.set(512, 512)
+  key.shadow.radius = 4
   key.shadow.bias = -.0006
   key.shadow.normalBias = .04
   Object.assign(key.shadow.camera, { left: -5, right: 5, top: 5, bottom: -5, near: 1, far: 22 })
@@ -127,7 +132,7 @@ export function createRaven(canvas: HTMLCanvasElement) {
   bird.add(head)
   scene.add(bird)
 
-  const body = blob(white, RX, RY, RZ)
+  const body = blob(white, RX, RY, RZ, 60)
   // 下半身往下垂一点，趴在边沿上时不会露出圆球的底
   const skin = body.geometry.attributes.position
   for (let i = 0; i < skin.count; i++) {
@@ -184,6 +189,7 @@ export function createRaven(canvas: HTMLCanvasElement) {
     return tuft
   })
 
+  await pause()
   // 耳机
   const phones = new Group()
   const band = new Mesh(headband(), green)
@@ -194,7 +200,7 @@ export function createRaven(canvas: HTMLCanvasElement) {
 
   // 爪子搭在画面底边，不随头部转动
   const paws = [-1, 1].map((side) => {
-    const paw = blob(white, .66, .62, .6)
+    const paw = blob(white, .66, .62, .6, 40)
     paw.position.set(side * 1.72, -2.02, 2.15)
     paw.castShadow = paw.receiveShadow = true
     scene.add(paw)
@@ -204,6 +210,8 @@ export function createRaven(canvas: HTMLCanvasElement) {
   const yaw = new Spring(70, 11), pitch = new Spring(70, 11), roll = new Spring(60, 7)
   const hop = new Spring(190, 11), squash = new Spring(260, 13), lag = new Spring(120, 6), jawOpen = new Spring(900, 48)
   let blinkAt = 1.6, happy = 0, entrance = 0, disposed = false
+  let sleep = 0
+  const eyeHome = eyes.map(eye => eye.position.clone())
 
   function resize(width: number, height: number, ratio: number) {
     renderer.setPixelRatio(ratio)
@@ -218,20 +226,24 @@ export function createRaven(canvas: HTMLCanvasElement) {
     entrance = still ? 1 : Math.min(1, entrance + step / .9)
     const rise = 1 - Math.pow(1 - entrance, 3)
     const idle = still ? 0 : 1
-    const targetYaw = pose.x * .62 + Math.sin(t * .7) * .06 * idle
-    const targetPitch = -pose.y * .3 + Math.sin(t * .9 + 1) * .025 * idle - pose.voice * .09
+    sleep += ((still ? 0 : pose.drowsy) - sleep) * Math.min(1, step * 1.6)
+    const awake = 1 - sleep
+    const targetYaw = pose.x * .62 * awake + Math.sin(t * .7) * .06 * idle * awake
+    // 打瞌睡时头一点一点往下沉
+    const nod = sleep * (.2 + Math.max(0, Math.sin(t * 1.1)) * .07)
+    const targetPitch = -pose.y * .3 * awake + Math.sin(t * .9 + 1) * .025 * idle - pose.voice * .09 + nod
     const settle = (spring: Spring, target: number) => {
       if (still) { spring.value = target; spring.speed = 0; return target }
       // 两个小步比一个大步稳
       spring.step(target, step / 2)
       return spring.step(target, step / 2)
     }
-    head.rotation.set(settle(pitch, targetPitch), settle(yaw, targetYaw), settle(roll, -pose.x * .09 + Math.sin(t * 1.25) * .022 * idle))
+    head.rotation.set(settle(pitch, targetPitch), settle(yaw, targetYaw), settle(roll, -pose.x * .09 * awake + Math.sin(t * 1.25) * .022 * idle + sleep * .1))
     const lift = settle(hop, 0)
     const press = settle(squash, pose.voice * .035)
-    const breathe = Math.sin(t * 1.9) * .008 * idle
+    const chest = Math.sin(t * (1.9 - sleep * .7)) * (.008 + sleep * .012) * idle
     head.position.y = lift - (1 - rise) * 6
-    head.scale.set(1 + press * .8 - breathe, 1 - press + breathe, 1 + press * .8)
+    head.scale.set(1 + press * .8 - chest, 1 - press + chest, 1 + press * .8)
     phones.position.y = Math.max(0, lift) * .1 + pose.voice * .05
     band.scale.y = 1 + pose.voice * .012
     cups.forEach((cup, i) => cup.scale.setScalar(1 + pose.voice * .05 * (i ? 1 : .8)))
@@ -247,8 +259,13 @@ export function createRaven(canvas: HTMLCanvasElement) {
       happy = Math.max(0, happy - step)
     }
     const closing = still ? 0 : Math.max(0, 1 - Math.abs(t - blinkAt - .09) / .09)
-    const lid = 1 - Math.max(closing, happy > 0 ? Math.min(1, happy * 6) * .8 : 0) * .92
-    eyes.forEach(eye => eye.scale.set(1 + (1 - lid) * .14, lid, 1))
+    const lid = 1 - Math.max(closing, sleep * .98, happy > 0 ? Math.min(1, happy * 6) * .8 : 0) * .92
+    eyes.forEach((eye, i) => {
+      eye.scale.set(1 + (1 - lid) * .14, lid, 1)
+      // 眼睛比头先到，目光才有神
+      eye.position.x = eyeHome[i].x + pose.x * .05 * awake
+      eye.position.y = eyeHome[i].y + pose.y * .05 * awake
+    })
 
     const open = Math.max(0, settle(jawOpen, pose.voice))
     jaw.position.y = -open * .34
@@ -269,12 +286,14 @@ export function createRaven(canvas: HTMLCanvasElement) {
   return {
     resize,
     render,
+    /** 逗它一下 */
     poke() {
-      hop.speed = 7
-      squash.speed = 1.1
-      roll.speed = (Math.random() < .5 ? -1 : 1) * 1.8
-      happy = .75
+      hop.speed = 5
+      squash.speed = .7
+      happy = .8
     },
+    /** 提前编译着色器，避免第一帧卡住 */
+    prepare: () => renderer.compileAsync(scene, camera),
     dispose() {
       disposed = true
       scene.traverse((node) => {
@@ -290,4 +309,4 @@ export function createRaven(canvas: HTMLCanvasElement) {
   }
 }
 
-export type Raven = ReturnType<typeof createRaven>
+export type Raven = Awaited<ReturnType<typeof createRaven>>

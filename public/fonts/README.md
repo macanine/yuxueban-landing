@@ -1,6 +1,6 @@
 # 自托管字体
 
-英文使用 Mona Sans 可变字体（字重 200 到 900，字宽 75% 到 125%），取自 `@fontsource-variable/mona-sans` 5.3.1 的 `mona-sans-latin-wdth-normal.woff2`，未改动，许可证见 `mona-sans-LICENSE.txt`。
+英文使用 `yuban-sans.woff2`。它由 Mona Sans（`@fontsource-variable/mona-sans` 5.3.1 的 `mona-sans-latin-wdth-normal.woff2`）裁剪而来，只保留字重 400 到 900、字宽 100% 到 125% 和页面用到的拉丁字符。按 SIL OFL 对保留名称的要求，修改后改名为 Yuban Sans，许可证见 `yuban-sans-LICENSE.txt`。
 
 ## MiSans
 
@@ -15,7 +15,8 @@ from pathlib import Path
 chars = set(chr(i) for i in range(32, 127))
 chars.update('，。、：；！？——…·「」『』（）《》“”‘’—×✓→–')
 for path in [Path('index.html'), *Path('src').rglob('*.vue'), *Path('src').rglob('*.ts')]:
-    text = re.sub(r'<style[\s\S]*?</style>|<!--[\s\S]*?-->', '', path.read_text())
+    # 注释里的字不会显示，不收进字体
+    text = re.sub(r'<style[\s\S]*?</style>|<!--[\s\S]*?-->|/\*[\s\S]*?\*/|(?m:(?<![:"\'])//.*$)', '', path.read_text())
     chars.update(text)
 
 with tempfile.TemporaryDirectory() as work:

@@ -9,7 +9,7 @@ import Icon from './Icon.vue'
 import ListenButton from './ListenButton.vue'
 
 const hues: Record<string, string> = {
-  serendipity: '#ffb7c9', ice: '#7cc8f7', fresh: '#5fe3a1', resilience: '#ff9d42', track: '#b9a5ff',
+  serendipity: '#ff9ccb', ice: '#58c4ff', fresh: '#4be38a', resilience: '#ff8f3a', track: '#ab8dff',
 }
 const hints: Record<string, string> = {
   serendipity: '点一下，再碰一次运气', ice: '敲三下，把冰敲碎', fresh: '点一下，重新开始',
@@ -45,7 +45,7 @@ function setup() {
   act = stage = undefined
   const host = stageEl.value, word = wordEl.value
   if (!host || !word || !back.value || !front.value || !host.clientWidth) return
-  const ratio = Math.min(devicePixelRatio || 1, 2)
+  const ratio = Math.min(devicePixelRatio || 1, 1.75)
   const width = host.clientWidth, height = host.clientHeight
   const contexts = [back.value, front.value].map((canvas) => {
     canvas.width = Math.round(width * ratio)
@@ -97,7 +97,7 @@ function rest() {
   for (const { el } of stage.letters) el.style.transform = el.style.opacity = ''
 }
 
-const running = useLoop(stageEl, (dt, t) => {
+const { active: running } = useLoop(stageEl, (dt, t) => {
   if (!act) setup()
   if (!stage || !act) return
   stage.back.clearRect(0, 0, stage.width, stage.height)
@@ -163,7 +163,7 @@ function up(event: PointerEvent) {
 onMounted(() => {
   resizer = new ResizeObserver(() => { act = undefined })
   resizer.observe(stageEl.value!)
-  void document.fonts?.load('800 100px "Mona Sans Variable"').then(() => { act = undefined })
+  void document.fonts?.load('800 100px "Yuban Sans"').then(() => { act = undefined })
 })
 onBeforeUnmount(() => resizer?.disconnect())
 </script>
@@ -192,7 +192,7 @@ onBeforeUnmount(() => resizer?.disconnect())
         </p>
         <canvas ref="front" aria-hidden="true"></canvas>
       </div>
-      <p v-show="running" class="stage-hint">{{ hints[card.id] }}</p>
+      <p class="stage-hint" :class="{ off: !running }">{{ hints[card.id] }}</p>
 
       <div class="theatre-foot">
         <div :key="card.id" class="theatre-meaning" aria-live="polite">
@@ -209,10 +209,6 @@ onBeforeUnmount(() => resizer?.disconnect())
           <button type="button" class="round save" :aria-pressed="marked" :aria-label="'收藏 ' + card.term"
             :title="marked ? '取消收藏' : '收藏到本机'" @click="toggleSaved(card.id)"><Icon name="bookmark" /></button>
           <button type="button" class="button" @click="start(card)">练这张 <Icon name="right" /></button>
-          <div class="theatre-move">
-            <button type="button" class="round" aria-label="上一张闪卡" @click="show(current - 1, $event)"><Icon name="left" /></button>
-            <button type="button" class="round" aria-label="下一张闪卡" @click="show(current + 1, $event)"><Icon name="right" /></button>
-          </div>
           <p class="save-note" role="status">{{ marked ? (sessionOnly ? '已收藏，仅本次有效' : '已收藏到本机') : '' }}</p>
         </div>
       </div>

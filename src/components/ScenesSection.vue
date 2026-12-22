@@ -1,12 +1,10 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import { useStudy } from '../composables/useStudy'
-import { useCalm } from '../composables/useMotion'
 import { cards } from '../lessons'
 import Icon from './Icon.vue'
 
 const { saved, start } = useStudy()
-const calm = useCalm()
 const scenes = [
   {
     label: '情景对话', title: '和新同事聊天', prompt: 'Everyone was so quiet at first. What did you do?',
@@ -35,41 +33,15 @@ function open(index: number) {
   delete picks.value[index]
 }
 
-/** 答对时，答案里的字母从选项上蹦出来 */
-function burst(button: HTMLElement, text: string) {
-  const box = button.getBoundingClientRect()
-  const colors = ['#07281c', '#ff7e14', '#ffcb3d', '#00a862', '#ffffff']
-  text.replace(/[^a-z]/gi, '').split('').forEach((char, i, all) => {
-    const el = document.createElement('span')
-    el.textContent = char
-    el.className = 'confetti'
-    el.setAttribute('aria-hidden', 'true')
-    el.style.left = `${box.left + box.width * (i + .5) / all.length}px`
-    el.style.top = `${box.top + box.height / 2}px`
-    el.style.color = colors[i % colors.length]
-    document.body.append(el)
-    const x = (i / all.length - .5) * 520 + (Math.random() - .5) * 160, up = 160 + Math.random() * 230, turn = (Math.random() - .5) * 900
-    el.animate([
-      { transform: 'translate(-50%,-50%) scale(.3)', easing: 'cubic-bezier(.1,.7,.4,1)' },
-      { transform: `translate(calc(-50% + ${x * .6}px), calc(-50% - ${up}px)) rotate(${turn * .5}deg) scale(1.15)`, offset: .38, easing: 'cubic-bezier(.5,0,.9,.6)' },
-      { transform: `translate(calc(-50% + ${x}px), ${innerHeight * .75}px) rotate(${turn}deg)` },
-    ], { duration: 1500 + Math.random() * 500, fill: 'forwards' }).onfinish = () => el.remove()
-  })
-}
-function pick(index: number, option: number, event: MouseEvent) {
-  picks.value[index] = option
-  const scene = scenes[index]
-  if (option === scene.answer && !calm.value) burst(event.currentTarget as HTMLElement, scene.options![option])
-}
 </script>
 
 <template>
   <section class="scenes" id="scenes" aria-labelledby="scenes-title">
-    <div class="scenes-head container">
+    <div class="scenes-head container" data-reveal>
       <h2 id="scenes-title">今天想练什么？</h2>
       <p>用积累的表达练对话、做阅读，或花几分钟复习收藏夹里的句子。</p>
     </div>
-    <div class="container panels-box">
+    <div class="container panels-box" data-reveal>
       <div class="panels" :data-open="current">
         <article v-for="(scene, i) in scenes" :key="scene.label" class="panel" :class="{ open: i === current }">
           <h3><button type="button" :aria-expanded="i === current" :aria-controls="'scene-' + i" @click="open(i)">
@@ -84,7 +56,7 @@ function pick(index: number, option: number, event: MouseEvent) {
                 <div class="options">
                   <button v-for="(option, k) in scene.options" :key="option" type="button" class="option" lang="en"
                     :class="{ correct: picks[i] === k && k === scene.answer, wrong: picks[i] === k && k !== scene.answer }"
-                    @click="pick(i, k, $event)">
+                    @click="picks[i] = k">
                     <span>{{ k === 0 ? 'A' : 'B' }}</span>{{ option }}
                     <Icon v-if="picks[i] === k" :name="k === scene.answer ? 'check' : 'close'" />
                   </button>

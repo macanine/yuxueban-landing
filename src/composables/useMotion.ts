@@ -20,18 +20,24 @@ export function useCalm() {
 
 /**
  * 只在元素可见、页面在前台且允许动画时运行的帧循环。
+ * step 返回 false 表示画面已经静止，循环随即休眠，直到调用 wake。
  * onRest 在动画被关闭时调用，用来画一帧静态画面。
  */
-export function useLoop(target: Ref<HTMLElement | undefined>, step: (dt: number, t: number) => void, onRest?: () => void) {
+export function useLoop(target: Ref<HTMLElement | undefined>, step: (dt: number, t: number) => void | false, onRest?: () => void) {
   let frame = 0, last = 0, clock = 0, visible = false
   let observer: IntersectionObserver | undefined
   const active = ref(false)
 
   function tick(now: number) {
-    const dt = Math.min((now - last) / 1000, .05)
+    const dt = Math.min(Math.max(0, now - last) / 1000, .05)
     last = now
     clock += dt
-    step(dt, clock)
+    frame = step(dt, clock) === false ? 0 : requestAnimationFrame(tick)
+  }
+  function wake() {
+    if (!active.value || frame) return
+    // 往前拨一帧，保证醒来的第一步有时间差
+    last = performance.now() - 16
     frame = requestAnimationFrame(tick)
   }
   function sync() {
@@ -42,10 +48,9 @@ export function useLoop(target: Ref<HTMLElement | undefined>, step: (dt: number,
     }
     active.value = run
     cancelAnimationFrame(frame)
-    if (run) {
-      last = performance.now()
-      frame = requestAnimationFrame(tick)
-    } else if (visible) onRest?.()
+    frame = 0
+    if (run) wake()
+    else if (visible) onRest?.()
   }
   onMounted(() => {
     listen()
@@ -63,7 +68,7 @@ export function useLoop(target: Ref<HTMLElement | undefined>, step: (dt: number,
     unwatch()
     document.removeEventListener('visibilitychange', sync)
   })
-  return active
+  return { active, wake }
 }
 
 export const clamp = (value: number, min = 0, max = 1) => Math.min(max, Math.max(min, value))

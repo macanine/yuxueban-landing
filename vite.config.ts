@@ -10,6 +10,8 @@ export default defineConfig({
     // Vite 的服务端构建把组件内的本地图像写成根路径。单页预渲染后还原相对引用。
     onPageRendered(_, html) {
       return html.replace(/(<img\b[^>]*?\ssrc=")\/(?!\/)/g, '$1./')
+        // 三维渡鸦等首屏画完才加载。预加载不但抢带宽，Worker 也用不上，会下载两遍
+        .replace(/<link rel="modulepreload"[^>]*\/(?:raven|driver)[^>]*>/g, '')
     },
   },
 })

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
-import { cards, sources } from '../lessons'
+import { cards } from '../lessons'
 import { useStudy } from '../composables/useStudy'
 import { useVoice } from '../composables/useVoice'
 import EchoRings from './EchoRings.vue'
@@ -12,12 +12,9 @@ const { speaking, failed, speak, toggle } = useVoice()
 const raven = ref<InstanceType<typeof RavenStage>>()
 const heard = computed(() => cards.find(c => c.id === speaking.value))
 const headline = ['把遇见的英语，', '变成你的表达。']
-const lines = [
-  cards.map(c => c.term),
-  cards.map(c => c.example.join('')),
-]
-const colors = ['#ffcb3d', '#f1fff7', '#a5f5cd', '#66e6a9', '#35d88c', '#16cb78', '#0dbd6d']
-const radii = [.6, .745, .885, 1.12, 1.5, 2.05]
+const lines = [cards.map(c => c.term)]
+const colors = ['#ffd21f', '#ffffff', '#7af0a6', '#35dc7a', '#00c853']
+const radii = [.6, .76, 1.05, 1.5]
 let next = 0
 
 function poke() {
@@ -31,9 +28,8 @@ function poke() {
     <EchoRings :colors="colors" :radii="radii" :lines="lines" ink="#07281c" anchor=".raven" :avoid="['.hero-copy', '.hero-words']" />
     <div class="hero-inner">
       <h1 aria-label="把遇见的英语，变成你的表达。">
-        <span v-for="(line, i) in headline" :key="line" class="headline" aria-hidden="true">
-          <span v-for="(char, j) in line" :key="j" class="glyph" :class="{ mark: '，。'.includes(char) }"
-            :style="{ '--i': i * 7 + j }"><span>{{ char }}</span></span>
+        <span v-for="line in headline" :key="line" class="headline" aria-hidden="true">
+          <span v-for="(char, j) in line" :key="j" class="glyph" :class="{ mark: '，。'.includes(char) }">{{ char }}</span>
         </span>
       </h1>
       <div class="hero-copy">
@@ -41,16 +37,8 @@ function poke() {
         <noscript>启用 JavaScript 后即可听发音、收藏闪卡和练习。</noscript>
         <div class="hero-actions">
           <button type="button" class="button big" @click="start()">免费开始体验 <Icon name="right" /></button>
-          <a class="button ghost" href="#workflow">看它怎么工作</a>
+          <a class="hero-more" href="#workflow">看它怎么工作</a>
         </div>
-        <ul class="hero-sources" aria-label="素材来源示例">
-          <li><img :src="sources.youtube" alt="YouTube"></li>
-          <li><img :src="sources.spotify" alt="Spotify"></li>
-          <li class="wide"><img :src="sources.ted" alt="TED"></li>
-          <li><img :src="sources.podcasts" alt="Apple Podcasts"></li>
-          <li><img :src="sources.instagram" alt="Instagram"></li>
-          <li><img :src="sources.bilibili" alt="bilibili"></li>
-        </ul>
       </div>
       <div class="hero-words">
         <p>点一个，听它念</p>

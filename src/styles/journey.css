@@ -2,8 +2,8 @@
 .journey-pin { position: relative; }
 .world { position: relative; display: grid; gap: clamp(32px, 6vw, 80px); padding: 110px var(--gutter); overflow: clip; }
 .world.hear { background: var(--night); color: #fff; }
-.world.read { background: var(--sun); }
-.world.speak { background: #35d88c; }
+.world.read { background: var(--sky); }
+.world.speak { background: var(--leaf); }
 .world-copy { display: grid; grid-template-columns: auto minmax(0, 30em); align-items: end; justify-content: space-between; gap: 16px 40px; width: 100%; max-width: 1552px; margin: 0 auto; }
 .world-copy h3 { font-size: var(--h2); line-height: 1.05; letter-spacing: -.05em; }
 .world-copy p { font-size: var(--text); font-weight: 650; }
@@ -34,18 +34,18 @@
 .talk-foot { justify-self: end; display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 12px 24px; font-weight: 650; }
 .scrub { display: none; }
 
-/* 动效开启时：整段固定在屏幕上，随滚动推进 */
-.live.journey { height: 460svh; }
+/* 动效开启时：整段固定在屏幕上。滚动触发换章，过场按固定节奏播放 */
+.live.journey { height: 330svh; }
 .live .journey-pin { position: sticky; top: 0; height: 100svh; min-height: 540px; overflow: clip; background: var(--night); --flow: 0; }
 .live .world { position: absolute; inset: 0; grid-template-rows: auto minmax(0, 1fr); gap: 0; padding-block: clamp(84px, 12svh, 128px) 116px; }
 .live .world-stage { display: grid; align-content: center; }
 .live .world.read, .live .world.speak { visibility: hidden; }
 .live .river-line { transform: translate3d(calc((var(--to, 0) + (var(--from, 60) - var(--to, 0)) * (1 - var(--flow))) * 1vw), 0, 0); opacity: calc(1 - var(--focus) * .62); }
 .live .river-line.lead { transform: translate3d(calc((1 - var(--flow)) * 70vw), 0, 0); opacity: 1; }
-.live .lead .anchor { background: rgb(255 203 61 / var(--focus)); color: color-mix(in srgb, var(--ink) calc(var(--focus) * 100%), #fff); }
-.live .lead .rest { display: inline-block; white-space: pre; transform: translateY(calc(var(--drop) * 1.6em)) rotate(calc(var(--drop) * 9deg)); opacity: calc(1 - var(--drop)); }
+.live .lead .anchor { background: rgb(255 210 31 / var(--focus)); color: color-mix(in srgb, var(--ink) calc(var(--focus) * 100%), #fff); }
+.live .lead .rest { display: inline-block; white-space: pre; transform: translateY(calc(var(--drop) * .5em)); opacity: calc(1 - var(--drop)); }
 .live .taken .lead .anchor, .live .sheet .anchor, .live .talk .anchor { visibility: hidden; }
-.live .sheet { transform: translateY(calc((1 - var(--card)) * 50svh)) rotate(calc((1 - var(--card)) * -9deg)); }
+.live .sheet { transform: translateY(calc((1 - var(--card)) * 50svh)); }
 .live .sheet-detail > * { opacity: calc(var(--detail) * 4 - var(--n, 0)); transform: translateY(calc((1 - min(1, max(0, var(--detail) * 4 - var(--n, 0)))) * 26px)); }
 .live .sheet-detail > :nth-child(2) { --n: .8; }
 .live .sheet-detail > :nth-child(3) { --n: 1.6; }
@@ -53,23 +53,20 @@
 .live .ask { transform: scale(var(--ask)); transform-origin: 0 100%; }
 .live .reply { transform: scale(var(--reply)); transform-origin: 100% 100%; }
 .live .talk-foot { opacity: var(--gloss); transform: translateY(calc((1 - var(--gloss)) * 20px)); }
-/* 底部是一条播放进度条，分三个章节 */
+/* 底部一条进度线，分三个章节 */
 .live .scrub { position: absolute; z-index: 6; inset: auto 0 0; display: block; padding: 0 var(--gutter) 22px; }
-.scrub-wave {
-  display: flex; align-items: center; gap: 3px; height: 34px; padding: 0 16px; border-radius: 99px; background: var(--ink); color: #fff; overflow: clip;
-  background: linear-gradient(90deg, #0d6b45 calc(var(--play) * 100%), var(--ink) 0);
-}
-.scrub-wave i { flex: 1; min-width: 1px; max-height: 80%; border-radius: 3px; background: #ffffffb3; }
+.scrub-line { height: 4px; border-radius: 4px; background: color-mix(in srgb, currentColor 22%, transparent); overflow: clip; }
+.scrub-line i { display: block; height: 100%; border-radius: inherit; background: currentColor; transform-origin: 0 50%; transform: scaleX(var(--play)); }
 .scrub-chapters { display: grid; grid-template-columns: 40fr 35fr 25fr; margin-top: 8px; }
-.scrub-chapters button { min-height: 36px; padding-left: 16px; font-weight: 650; opacity: .72; color: var(--ink); transition: opacity .3s; }
+.scrub-chapters button { min-height: 36px; font-weight: 650; opacity: .72; color: inherit; transition: opacity .3s; }
 .scrub-chapters button[aria-current] { opacity: 1; font-weight: 900; }
-.world.hear:not([inert]) ~ .scrub button { color: #fff; }
+
+.world.hear:not([inert]) ~ .scrub { color: #fff; }
 
 @media (max-width: 760px) {
   .journey { --row: clamp(20px, 6.7vw, 40px); }
   .world-copy { grid-template-columns: minmax(0, 1fr); gap: 10px; }
   .world-stage.river { gap: .3em; }
-  .scrub-wave i:nth-child(n+50) { display: none; }
   .bubble { font-size: clamp(19px, 5.7vw, 30px); }
   .scrub-chapters { display: flex; justify-content: space-between; }
   .scrub-chapters button { padding: 0 4px; font-size: 14px; white-space: nowrap; }

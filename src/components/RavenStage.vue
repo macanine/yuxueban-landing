@@ -1,71 +1,73 @@
 <script setup lang="ts">
-import { onBeforeUnmount, onMounted, ref } from 'vue'
-import type { Raven } from '../three/raven'
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { clamp, useLoop } from '../composables/useMotion'
 import { useVoice } from '../composables/useVoice'
+import { command, perchedOn, ready, settle } from '../three/perch'
 import poster from '../assets/raven.webp'
 
 defineProps<{ eager?: boolean }>()
 const host = ref<HTMLElement>()
-const canvas = ref<HTMLCanvasElement>()
-const live = ref(false)
-const { level } = useVoice()
-let raven: Raven | undefined
+const here = ref(false)
+const live = computed(() => ready.value && here.value)
+const { speaking, level } = useVoice()
 let resizer: ResizeObserver | undefined
-let loading = false, gone = false
-let gazeX = -.35, gazeY = 0, lastMove = -10, now = 0
-let entered = false
+let waiting = 0
 
-function resize() {
-  const el = host.value
-  if (!el?.clientWidth) return
-  raven?.resize(el.clientWidth, el.clientHeight, Math.min(devicePixelRatio || 1, 2))
+// 这个循环只在说话时转，把音量送给渡鸦，其余时间休眠
+const { active, wake } = useLoop(host, () => {
+  if (!here.value) return false
+  command({ type: 'voice', level: speaking.value ? level() : 0 })
+  if (!speaking.value) return false
+})
+watch(speaking, wake)
+
+function arrive() {
+  if (!active.value || !host.value) return
+  settle(host.value)
+  here.value = true
+  command({ type: 'run', on: true })
 }
-
-async function load() {
-  if (loading) return
-  loading = true
-  try {
-    const { createRaven } = await import('../three/raven')
-    if (gone || !canvas.value) return
-    raven = createRaven(canvas.value)
-    resize()
-    resizer = new ResizeObserver(resize)
-    resizer.observe(host.value!)
-  } catch {
-    // 没有 WebGL 时保留静态图
+watch(active, (on) => {
+  if (on) {
+    // 首屏文字和图片先画完，再请渡鸦
+    if (ready.value) arrive()
+    else if ('requestIdleCallback' in window) waiting = requestIdleCallback(arrive, { timeout: 900 })
+    else waiting = setTimeout(arrive, 300) as unknown as number
+  } else {
+    if ('cancelIdleCallback' in window) cancelIdleCallback(waiting)
+    else clearTimeout(waiting)
+    if (perchedOn(host.value)) command({ type: 'run', on: false })
+    here.value = false
   }
-}
+})
 
-useLoop(host, (dt, t) => {
-  now = t
-  if (!raven) return void load()
-  // 一阵子没有指针动作，就自己左右看看
-  const alone = t - lastMove > 4
-  const x = alone ? Math.sin(t * .45) * .55 : gazeX
-  const y = alone ? Math.sin(t * .31) * .25 : gazeY
-  // 首帧直接摆成静态图的姿势，接管时看不出切换
-  raven.render(dt, t, { x, y, voice: level() }, !entered)
-  entered = true
-  live.value = true
-}, () => { live.value = false })
-
+let box: DOMRect | undefined, sent = 0
 function look(event: PointerEvent) {
-  const box = host.value?.getBoundingClientRect()
-  if (!box) return
-  gazeX = clamp((event.clientX - box.left - box.width / 2) / (innerWidth * .42), -1, 1)
-  gazeY = clamp(-(event.clientY - box.top - box.height * .5) / (innerHeight * .6), -1, 1)
-  lastMove = now
+  if (!here.value || event.timeStamp - sent < 24) return
+  sent = event.timeStamp
+  box ??= host.value!.getBoundingClientRect()
+  command({
+    type: 'look',
+    x: clamp((event.clientX - box.left - box.width / 2) / (innerWidth * .42), -1, 1),
+    y: clamp(-(event.clientY - box.top - box.height * .5) / (innerHeight * .6), -1, 1),
+  })
 }
-function poke() { raven?.poke() }
-defineExpose({ poke })
+const forget = () => { box = undefined }
+defineExpose({ poke: () => command({ type: 'poke' }) })
 
-onMounted(() => window.addEventListener('pointermove', look, { passive: true }))
+onMounted(() => {
+  window.addEventListener('pointermove', look, { passive: true })
+  window.addEventListener('scroll', forget, { passive: true })
+  resizer = new ResizeObserver(() => {
+    forget()
+    if (here.value) settle(host.value!)
+  })
+  resizer.observe(host.value!)
+})
 onBeforeUnmount(() => {
-  gone = true
   window.removeEventListener('pointermove', look)
+  window.removeEventListener('scroll', forget)
   resizer?.disconnect()
-  raven?.dispose()
 })
 </script>
 
@@ -73,6 +75,5 @@ onBeforeUnmount(() => {
   <div ref="host" class="raven" :class="{ live }" aria-hidden="true">
     <img :src="poster" width="1400" height="1280" alt="" :fetchpriority="eager ? 'high' : undefined"
       :loading="eager ? undefined : 'lazy'">
-    <canvas ref="canvas"></canvas>
   </div>
 </template>

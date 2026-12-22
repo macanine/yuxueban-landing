@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { onBeforeUnmount, onMounted, ref } from 'vue'
+import { onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { clamp, useLoop } from '../composables/useMotion'
 import { useVoice } from '../composables/useVoice'
 
@@ -8,7 +8,7 @@ const props = defineProps<{
   colors: string[]
   /** 与 colors 对应的半径，以渡鸦宽度为单位，比 colors 少一项 */
   radii: number[]
-  /** 沿第二、三圈排布的英文 */
+  /** 沿第二圈起排布的英文 */
   lines: string[][]
   ink: string
   /** 圆心元素的选择器，在父元素内查找 */
@@ -19,13 +19,12 @@ const props = defineProps<{
 
 const host = ref<HTMLElement>()
 const canvas = ref<HTMLCanvasElement>()
+const orbits = ref<HTMLElement[]>([])
 const ready = ref(false)
-const { level } = useVoice()
+const { speaking, level } = useVoice()
 let context: CanvasRenderingContext2D | null = null
 let resizer: ResizeObserver | undefined
-let width = 0, height = 0, unit = 300, cx = 0, cy = 0, age = 0
-let keepOut: { left: number, right: number, top: number, bottom: number }[] = []
-let glyphs: { char: string, at: number }[][] = []
+let width = 0, height = 0, unit = 300, cx = 0, cy = 0, age = 0, clock = 0
 
 function measure() {
   const el = canvas.value, box = host.value
@@ -36,7 +35,7 @@ function measure() {
   height = box.clientHeight
   el.width = Math.round(width * ratio)
   el.height = Math.round(height * ratio)
-  context = el.getContext('2d')
+  context = el.getContext('2d', { alpha: false })
   context?.setTransform(ratio, 0, 0, ratio, 0, 0)
   // 渡鸦和文案都有入场位移，所以用布局尺寸定位，不受 transform 影响
   const locate = (el: HTMLElement) => {
@@ -48,7 +47,7 @@ function measure() {
     return { x, y }
   }
   const { x, y } = locate(bird)
-  keepOut = (props.avoid || []).flatMap((selector) => {
+  const keepOut = (props.avoid || []).flatMap((selector) => {
     const el = box.parentElement!.querySelector<HTMLElement>(selector)
     if (!el?.offsetWidth) return []
     const at = locate(el)
@@ -57,144 +56,139 @@ function measure() {
   unit = bird.offsetWidth
   cx = x + unit / 2
   cy = y + bird.offsetHeight * .54
-  layout()
+  props.lines.forEach((units, ring) => letter(units, ring, ratio, keepOut))
 }
 
-function fontSize(ring: number) {
-  return (props.radii[ring + 1] - props.radii[ring]) * unit * .5
-}
-
-function layout() {
-  if (!context) return
-  const ctx = context
-  glyphs = props.lines.map((units, ring) => {
-    const size = fontSize(ring)
-    ctx.font = `750 ${size}px "Mona Sans Variable", "Helvetica Neue", sans-serif`
-    const radius = (props.radii[ring] + (props.radii[ring + 1] - props.radii[ring]) * .3) * unit
-    const advance = (char: string) => ctx.measureText(char).width + size * (char === ' ' ? .1 : .012)
-    const widths = units.map(text => [...text].reduce((sum, char) => sum + advance(char), 0))
-    // 一句接一句排满整圈，剩余的空隙平均分到句与句之间
-    const around = 2 * Math.PI * radius, gap = size * .8
-    const row: number[] = []
-    let used = 0
-    for (let i = 0; row.length < 60; i++) {
-      const next = widths[i % units.length] + gap
-      if (row.length && used + next > around) break
-      row.push(i % units.length)
-      used += next
+/** 把一圈文字画进自己的画布。之后的旋转交给合成器，不再逐帧重画 */
+function letter(units: string[], ring: number, ratio: number, keepOut: { left: number, right: number, top: number, bottom: number }[]) {
+  const orbit = orbits.value[ring]
+  const sheet = orbit?.querySelector('canvas')
+  const ctx = sheet?.getContext('2d')
+  if (!orbit || !sheet || !ctx) return
+  const band = (props.radii[ring + 1] - props.radii[ring]) * unit
+  const size = band * .5, radius = props.radii[ring] * unit + band * .3, half = Math.ceil(radius + size)
+  orbit.style.cssText = `left:${cx - half}px;top:${cy - half}px;width:${half * 2}px;height:${half}px`
+  sheet.style.width = sheet.style.height = half * 2 + 'px'
+  sheet.width = sheet.height = Math.round(half * 2 * ratio)
+  const font = `750 ${size}px "Yuban Sans", "Helvetica Neue", sans-serif`
+  ctx.setTransform(ratio, 0, 0, ratio, half * ratio, half * ratio)
+  ctx.font = font
+  ctx.fillStyle = props.ink
+  ctx.textAlign = 'center'
+  const advance = (char: string) => ctx.measureText(char).width + size * (char === ' ' ? .1 : .012)
+  const widths = units.map(text => [...text].reduce((sum, char) => sum + advance(char), 0))
+  // 只排完整的几轮，同一个词不会挨着重复。剩余空隙平均分到词与词之间
+  const around = 2 * Math.PI * radius
+  const cycle = widths.reduce((sum, w) => sum + w + size * .8, 0)
+  const turns = Math.max(1, Math.floor(around / cycle))
+  const row = Array.from({ length: turns * units.length }, (_, i) => i % units.length)
+  const space = (around - turns * widths.reduce((sum, w) => sum + w, 0)) / row.length
+  const stamp = (char: string, at: number) => {
+    ctx.save()
+    ctx.rotate(at / radius)
+    ctx.fillText(char, 0, -radius)
+    ctx.restore()
+  }
+  let offset = 0
+  for (const index of row) {
+    for (const char of units[index]) {
+      const w = advance(char)
+      stamp(char, offset + w / 2)
+      offset += w
     }
-    const space = gap + (around - used) / row.length
-    const result: { char: string, at: number }[] = []
-    let offset = 0
-    for (const index of row) {
-      for (const char of units[index]) {
-        const w = advance(char)
-        result.push({ char, at: (offset + w / 2) / radius })
-        offset += w
-      }
-      if (ring === 0) result.push({ char: '•', at: (offset + space / 2) / radius })
-      offset += space
+    if (ring === 0) stamp('•', offset + space / 2)
+    offset += space
+  }
+  // 文字只在上方的拱形里露出，靠近文案时淡出。遮罩固定不动，字在下面转
+  const stops: string[] = []
+  for (let degree = -90; degree <= 90; degree += 2) {
+    const a = degree * Math.PI / 180
+    const gx = cx + Math.sin(a) * radius, gy = cy - Math.cos(a) * radius
+    let alpha = clamp((1.3 - Math.abs(a)) / .22)
+    for (const r of keepOut) {
+      const distance = Math.hypot(Math.max(r.left - gx, 0, gx - r.right), Math.max(r.top - gy, 0, gy - r.bottom))
+      alpha = Math.min(alpha, clamp((distance - size * .7) / (size * 1.4)))
     }
-    return result
-  })
+    stops.push(`rgb(0 0 0 / ${alpha.toFixed(2)}) ${degree + 90}deg`)
+  }
+  const mask = `conic-gradient(from -90deg at 50% 100%, ${stops.join(',')}, transparent 0)`
+  orbit.style.maskImage = mask
+  orbit.style.setProperty('-webkit-mask-image', mask)
 }
 
 function paint(t: number, still: boolean) {
   if (!context || !width) return
   const ctx = context
-  const { colors, radii, lines } = props
+  const { colors, radii } = props
   ctx.fillStyle = colors[colors.length - 1]
   ctx.fillRect(0, 0, width, height)
-  const reach = Math.hypot(width, height)
-  const sizes = radii.map((base, i) => {
-    const wait = i * .07
-    const open = still ? 1 : clamp((age - wait) / 1.15)
-    // 先冲过头再回落，像水波
-    const spring = open >= 1 ? 1 : 1 - Math.cos(open * Math.PI * 2.4) * Math.exp(-open * 5.2)
-    const breathing = still ? 0 : Math.sin(t * 1.1 - i * .75) * .008
-    return Math.max(0, (base * spring + breathing) * unit)
-  })
+  const reach = Math.hypot(Math.max(cx, width - cx), Math.max(cy, height - cy))
   for (let i = radii.length - 1; i >= 0; i--) {
-    const radius = sizes[i]
-    if (radius <= 0 || radius > reach * 1.4) continue
+    const open = still ? 1 : clamp((age - i * .07) / 1.15)
+    const spring = 1 - (1 - open) ** 4
     const force = still ? 0 : level(i * .075)
+    const radius = radii[i] * spring * unit
+    if (i < orbits.value.length && !still) {
+      orbits.value[i].style.transform = `scale(${((radius + force * unit * .012) / (radii[i] * unit)).toFixed(4)})`
+    }
+    if (radius <= 0) continue
     ctx.fillStyle = colors[i]
+    // 圆已经盖满画面，直接铺底色
+    if (radius > reach) {
+      ctx.fillRect(0, 0, width, height)
+      continue
+    }
     ctx.beginPath()
     if (force < .01) ctx.arc(cx, cy, radius, 0, Math.PI * 2)
     else {
-      // 声音经过这一圈时，圆边被振成波形
-      const lobes = 14 + i * 5
-      const swing = force * unit * (.042 - i * .002)
-      const steps = 220
+      // 声音经过这一圈时，圆边被振成波形。只画看得见的上半圈
+      const lobes = 12 + i * 4, swing = force * unit * .032, steps = 150
       for (let s = 0; s <= steps; s++) {
-        const a = s / steps * Math.PI * 2
-        const wave = Math.sin(a * lobes + t * 9) * .55 + Math.sin(a * (lobes * 2 + 3) - t * 13) * .3
+        const a = Math.PI * (.75 + s / steps * 1.5)
+        const wave = Math.sin(a * lobes + t * 8) * .7
         const r = radius + force * unit * .03 + wave * swing
-        const x = cx + Math.cos(a) * r, y = cy + Math.sin(a) * r
-        if (s) ctx.lineTo(x, y)
-        else ctx.moveTo(x, y)
+        ctx.lineTo(cx + Math.cos(a) * r, cy + Math.sin(a) * r)
       }
+      ctx.lineTo(cx, cy + radius * 1.6)
     }
     ctx.fill()
   }
-  ctx.fillStyle = props.ink
-  ctx.textAlign = 'center'
-  ctx.textBaseline = 'alphabetic'
-  lines.forEach((_, ring) => {
-    const inner = sizes[ring], outer = sizes[ring + 1]
-    const radius = inner + (outer - inner) * .3
-    const size = fontSize(ring) * clamp((outer - inner) / ((radii[ring + 1] - radii[ring]) * unit), 0, 1.2)
-    if (size < 3 || radius < 5) return
-    const spin = (ring % 2 ? -1 : 1) * t * (.055 - ring * .012) + ring * .9
-      + (still ? 0 : (1 - clamp(age / 2)) ** 3 * (ring % 2 ? 2 : -2))
-    ctx.font = `750 ${size}px "Mona Sans Variable", "Helvetica Neue", sans-serif`
-    const beat = still ? 0 : level(ring * .075 + .04) * unit * .012
-    for (const { char, at } of glyphs[ring] || []) {
-      const a = at + spin
-      // 文字只在上方的拱形里出现，两侧留给文案
-      const tilt = Math.abs(Math.atan2(Math.sin(a), Math.cos(a)))
-      const gx = cx + Math.sin(a) * radius, gy = cy - Math.cos(a) * radius
-      let alpha = clamp((1.3 - tilt) / .22)
-      for (const r of keepOut) {
-        const gap = Math.hypot(Math.max(r.left - gx, 0, gx - r.right), Math.max(r.top - gy, 0, gy - r.bottom))
-        alpha = Math.min(alpha, clamp((gap - size * .7) / (size * 1.4)))
-      }
-      if (!alpha) continue
-      ctx.globalAlpha = alpha
-      ctx.save()
-      ctx.translate(cx + Math.sin(a) * (radius + beat), cy - Math.cos(a) * (radius + beat))
-      ctx.rotate(a)
-      ctx.fillText(char, 0, 0)
-      ctx.restore()
-    }
-    ctx.globalAlpha = 1
-  })
   ready.value = true
 }
 
-const running = useLoop(host, (dt, t) => {
+const { active, wake } = useLoop(host, (dt, t) => {
   age += dt
+  clock = t
   paint(t, false)
-}, () => paint(0, true))
-
-onMounted(() => {
-  resizer = new ResizeObserver(() => {
-    measure()
-    if (!running.value) paint(0, true)
-  })
-  resizer.observe(host.value!)
-  measure()
-  // 字体到位后重排圆周文字
-  void document.fonts?.load('750 40px "Mona Sans Variable"').then(() => {
-    layout()
-    if (!running.value) paint(0, true)
-  })
+  // 声音停了就不再重画
+  if (age > 1.6 && !speaking.value) return false
+}, () => {
+  for (const orbit of orbits.value) orbit.style.transform = ''
+  paint(0, true)
 })
-onBeforeUnmount(() => resizer?.disconnect())
+
+watch(speaking, wake)
+
+function refresh() {
+  measure()
+  paint(clock, !active.value)
+}
+onMounted(() => {
+  resizer = new ResizeObserver(refresh)
+  resizer.observe(host.value!)
+  // 字体到位后重排圆周文字
+  void document.fonts?.load('750 40px "Yuban Sans"').then(refresh)
+})
+onBeforeUnmount(() => {
+  resizer?.disconnect()
+})
 </script>
 
 <template>
   <div ref="host" class="rings" aria-hidden="true">
     <canvas ref="canvas" :style="{ opacity: ready ? 1 : 0 }"></canvas>
+    <div v-for="(_, i) in lines" :key="i" ref="orbits" class="orbit" :class="{ back: i % 2, paused: !active }">
+      <div><canvas></canvas></div>
+    </div>
   </div>
 </template>

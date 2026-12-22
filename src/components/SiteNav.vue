@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { onMounted, onUnmounted, ref } from 'vue'
+import { onMounted, onUnmounted, ref, watch } from 'vue'
 import RavenLogo from './RavenLogo.vue'
 import { useStudy } from '../composables/useStudy'
 
@@ -15,7 +15,29 @@ const open = ref(false)
 const active = ref('')
 const toggle = ref<HTMLButtonElement>()
 const nav = ref<HTMLElement>()
+const pill = ref<HTMLElement>()
 let sections: HTMLElement[] = []
+let queued = false
+/** 高亮块滑到当前栏目 */
+function slide() {
+  const link = nav.value?.querySelector<HTMLElement>('[aria-current=location]')
+  const el = pill.value
+  if (!el) return
+  el.style.opacity = link ? '1' : '0'
+  if (!link) return
+  el.style.width = link.offsetWidth + 'px'
+  el.style.transform = `translateX(${link.offsetLeft}px)`
+}
+watch(active, slide, { flush: 'post' })
+function onScroll() {
+  if (queued) return
+  queued = true
+  requestAnimationFrame(() => { queued = false; update() })
+}
+function onResize() {
+  update()
+  slide()
+}
 function update() {
   stuck.value = window.scrollY > 40
   active.value = sections.find(el => el.getBoundingClientRect().top <= window.innerHeight * .37)?.id || ''
@@ -31,14 +53,14 @@ function outside(event: Event) {
 onMounted(() => {
   sections = links.map(({ id }) => document.getElementById(id)!).filter(Boolean).reverse()
   update()
-  window.addEventListener('scroll', update, { passive: true })
-  window.addEventListener('resize', update)
+  window.addEventListener('scroll', onScroll, { passive: true })
+  window.addEventListener('resize', onResize)
   document.addEventListener('pointerdown', outside)
   document.addEventListener('focusin', outside)
 })
 onUnmounted(() => {
-  window.removeEventListener('scroll', update)
-  window.removeEventListener('resize', update)
+  window.removeEventListener('scroll', onScroll)
+  window.removeEventListener('resize', onResize)
   document.removeEventListener('pointerdown', outside)
   document.removeEventListener('focusin', outside)
 })
@@ -49,6 +71,7 @@ onUnmounted(() => {
     <div class="nav-inner">
       <RavenLogo @click="open = false" />
       <div class="nav-links" id="menu">
+        <i ref="pill" class="nav-pill" aria-hidden="true"></i>
         <a v-for="l in links" :key="l.id" :href="'#' + l.id"
           :aria-current="active === l.id ? 'location' : undefined" @click="open = false">{{ l.label }}</a>
       </div>

@@ -2,7 +2,7 @@
 import { nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { cards, steps } from '../lessons'
 import { useStudy } from '../composables/useStudy'
-import { easeInOut, easeOut, mix, span, useCalm, useLoop } from '../composables/useMotion'
+import { clamp, easeInOut, easeOut, mix, span, useCalm, useLoop } from '../composables/useMotion'
 import Icon from './Icon.vue'
 import ListenButton from './ListenButton.vue'
 
@@ -12,22 +12,21 @@ const calm = useCalm()
 
 // 字幕河。中间一行是主角，其余来自别的素材
 const river = [
-  { icon: cards[4].icon, text: 'I always lose track of time when I read in bed.', from: 34, to: -16 },
-  { icon: cards[0].icon, text: 'Honestly, finding this café was pure serendipity.', from: -44, to: -4 },
+  { icon: cards[0].icon, text: 'Honestly, finding this café was pure serendipity.', from: -24, to: -4 },
   null,
-  { icon: cards[2].icon, text: 'New city, new job. It felt like a fresh start.', from: -50, to: -8 },
-  { icon: cards[3].icon, text: 'Small setbacks are how we build resilience.', from: 40, to: -20 },
+  { icon: cards[2].icon, text: 'New city, new job. It felt like a fresh start.', from: 22, to: 2 },
 ]
-const wave = [14,22,10,30,49,32,40,18,14,12,24,38,43,32,50,58,34,25,17,12,22,31,48,30,24,16,20,43,35,51,67,36,24,17,10,16,26,14,20,30,42,49,40,23,28,32,14,22,12]
-/** 三个章节停稳的位置 */
-const stops = [.2, .57, 1]
+/** 三个章节停稳时的动画进度 */
+const stops = [.22, .57, 1]
+/** 滚过固定区域的多少时，进入第二、第三章 */
+const gates = [.28, .64]
 
 const root = ref<HTMLElement>()
 const pin = ref<HTMLElement>()
 const phrase = ref<HTMLElement>()
 const live = ref(false)
 const chapter = ref(0)
-let progress = 0, drawn = -1
+let progress = 0, speed = 0, goal = 0, drawn = -1
 let worlds: HTMLElement[] = []
 let anchors: { x: number, y: number, size: number }[] = []
 let resizer: ResizeObserver | undefined
@@ -47,7 +46,14 @@ function measure() {
   })
 }
 
-const set = (name: string, value: number | string) => pin.value!.style.setProperty(name, String(value))
+const written: Record<string, string> = {}
+/** 数值没变就不写，避免无谓的样式重算 */
+function set(name: string, value: number) {
+  const text = value.toFixed(4)
+  if (written[name] === text) return
+  written[name] = text
+  pin.value!.style.setProperty(name, text)
+}
 
 /** 圆形揭幕。完全合上或完全展开时不留裁剪，省掉多余的合成 */
 function reveal(index: number, open: number, reach: number, from: { x: number, y: number }) {
@@ -79,31 +85,49 @@ function render(p: number) {
   const lift = easeInOut(span(p, .3, .46)), move = easeInOut(span(p, .7, .86))
   const x = mix(mix(a.x, b.x, lift), c.x, move)
   const y = mix(mix(a.y, b.y, lift), c.y, move)
-    - Math.sin(lift * Math.PI) * height * .07 - Math.sin(move * Math.PI) * height * .1
   const size = mix(mix(a.size, b.size, lift), c.size, move)
-  const tilt = Math.sin(lift * Math.PI) * -5 + Math.sin(move * Math.PI) * 7
   const largest = Math.max(a.size, b.size, c.size)
   const el = phrase.value!
   el.style.fontSize = largest + 'px'
-  el.style.transform = `translate3d(${x}px, ${y}px, 0) translate(-50%, -50%) rotate(${tilt}deg) scale(${size / largest})`
+  el.style.transform = `translate3d(${x}px, ${y}px, 0) translate(-50%, -50%) scale(${size / largest})`
   const taken = p > .265
   el.style.visibility = taken ? 'visible' : 'hidden'
   pin.value.classList.toggle('taken', taken)
   chapter.value = p < .4 ? 0 : p < .75 ? 1 : 2
 }
 
-function read() {
+/** 滚动只决定该演到哪一章，不决定演得多快 */
+function aim() {
   const box = root.value!.getBoundingClientRect()
-  return span(-box.top, 0, box.height - innerHeight)
+  if (box.top > innerHeight * .45) goal = 0
+  else {
+    const at = span(-box.top, 0, box.height - innerHeight)
+    // 往回滚时门槛低一点，停在边界上不会来回切
+    const reached = gates.filter(gate => at >= gate - (goal > stops[gates.indexOf(gate)] ? .05 : 0)).length
+    goal = stops[reached]
+  }
+  // 整段都在画面外时直接就位，回来不用补演
+  if (box.top >= innerHeight || box.bottom <= 0) return true
 }
-useLoop(root, (dt) => {
+
+const { wake } = useLoop(root, (dt) => {
   if (!live.value) return
-  const target = read()
-  if (drawn < 0) progress = target
-  progress += (target - progress) * Math.min(1, dt * 9)
-  if (Math.abs(target - progress) < .0004) progress = target
-  if (progress === drawn) return
-  render(progress)
+  if (aim() || drawn < 0) {
+    progress = goal
+    speed = 0
+  }
+  // 匀速播放，起步加速、到站前减速。中途改变方向也能平顺接上
+  const gap = goal - progress, distance = Math.abs(gap)
+  const cruise = distance > .5 ? .8 : .38, pull = 1.5
+  const wanted = Math.sign(gap) * Math.min(cruise, Math.sqrt(2 * pull * distance))
+  speed += clamp(wanted - speed, -pull * 1.6 * dt, pull * 1.6 * dt)
+  progress += speed * dt
+  if (Math.abs(goal - progress) < .0015 && Math.abs(speed) < .08) {
+    progress = goal
+    speed = 0
+  }
+  if (progress === drawn) return speed ? undefined : false
+  render(clamp(progress))
   drawn = progress
 })
 
@@ -111,21 +135,25 @@ function jump(index: number) {
   const el = root.value!
   if (!live.value) return el.querySelectorAll('.world')[index].scrollIntoView()
   const top = el.getBoundingClientRect().top + scrollY
-  scrollTo({ top: top + (el.offsetHeight - innerHeight) * stops[index], behavior: 'smooth' })
+  scrollTo({ top: top + (el.offsetHeight - innerHeight) * [.1, .46, .84][index], behavior: 'smooth' })
 }
 
 watch(calm, (value) => {
   live.value = !value
   for (const { style } of worlds) style.clipPath = style.visibility = ''
   phrase.value!.style.visibility = ''
-  void nextTick(measure)
+  void nextTick(() => { measure(); wake() })
 })
 onMounted(() => {
-  resizer = new ResizeObserver(measure)
+  window.addEventListener('scroll', wake, { passive: true })
+  resizer = new ResizeObserver(() => { measure(); wake() })
   resizer.observe(pin.value!)
-  void document.fonts?.ready.then(measure)
+  void document.fonts?.ready.then(() => { measure(); wake() })
 })
-onBeforeUnmount(() => resizer?.disconnect())
+onBeforeUnmount(() => {
+  window.removeEventListener('scroll', wake)
+  resizer?.disconnect()
+})
 </script>
 
 <template>
@@ -189,9 +217,7 @@ onBeforeUnmount(() => resizer?.disconnect())
       <span ref="phrase" class="phrase" lang="en" aria-hidden="true">{{ card.term }}</span>
 
       <div class="scrub" role="group" aria-label="演示进度">
-        <div class="scrub-wave" aria-hidden="true">
-          <i v-for="(h, i) in [...wave, ...wave]" :key="i" :style="{ height: h * 1.4 + '%' }"></i>
-        </div>
+        <div class="scrub-line" aria-hidden="true"><i></i></div>
         <div class="scrub-chapters">
           <button v-for="(step, i) in steps" :key="step.title" type="button"
             :aria-current="chapter === i ? 'step' : undefined" @click="jump(i)">{{ step.title }}</button>

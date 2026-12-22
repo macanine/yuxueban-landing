@@ -60,7 +60,7 @@ function star(ctx: CanvasRenderingContext2D, x: number, y: number, size: number,
 /** serendipity：字母四处游荡，碰巧凑成了一个词 */
 function serendipity(stage: Stage): Act {
   const sparks: { x: number, y: number, vx: number, vy: number, life: number, size: number, color: string }[] = []
-  const colors = ['#ffcb3d', '#ffffff', '#ff7e14', '#07281c']
+  const colors = ['#ffd21f']
   let clock = 0
   const { letters, width, height } = stage
   const order = letters.map((_, i) => i).sort(() => Math.random() - .5)
@@ -116,9 +116,9 @@ function serendipity(stage: Stage): Act {
         home(l, dt, 110, 12)
         if (!l.a && Math.hypot(l.x, l.y) < stage.em * .07) {
           l.a = 1
-          for (let k = 0; k < 7; k++) {
+          for (let k = 0; k < 3; k++) {
             const a = rand(0, TAU), v = rand(160, 460)
-            sparks.push({ x: l.hx, y: l.hy, vx: Math.cos(a) * v, vy: Math.sin(a) * v, life: 1, size: rand(.06, .17) * stage.em, color: colors[k % 4] })
+            sparks.push({ x: l.hx, y: l.hy, vx: Math.cos(a) * v, vy: Math.sin(a) * v, life: 1, size: rand(.06, .17) * stage.em, color: colors[0] })
           }
         }
       })
@@ -258,7 +258,7 @@ function ice(stage: Stage): Act {
         s.points.forEach(([px, py], i) => i ? front.lineTo(px, py) : front.moveTo(px, py))
         front.closePath()
         front.fillStyle = s.tone < .34 ? `rgba(255,255,255,${.5 + s.tone * .5})`
-          : s.tone < .7 ? 'rgba(196,234,255,.62)' : 'rgba(118,196,246,.5)'
+          : s.tone < .7 ? 'rgba(205,239,255,.66)' : 'rgba(110,200,255,.5)'
         front.fill()
         front.strokeStyle = s.loose || s.crack ? 'rgba(255,255,255,.95)' : 'rgba(255,255,255,.34)'
         front.lineWidth = s.loose || s.crack ? 1.8 : 1
@@ -285,24 +285,12 @@ function ice(stage: Stage): Act {
   }
 }
 
-/** a fresh start：旧的被风吹走，新的从地里长出来 */
+/** a fresh start：旧的被风吹走，新的迎着朝阳长出来 */
 function fresh(stage: Stage): Act {
-  const { letters, box, em, back, front, width } = stage
+  const { letters, box, em, back, width } = stage
   let clock = 0, seed = width / 2, blowing = 0, sun = 0
   const ground = box.bottom
   letters.forEach((l) => { l.sy = 0; l.vs = 0 })
-  function leaf(x: number, y: number, size: number, turn: number, color: string) {
-    front.save()
-    front.translate(x, y)
-    front.rotate(turn)
-    front.fillStyle = color
-    front.beginPath()
-    front.moveTo(0, 0)
-    front.quadraticCurveTo(size * .5, -size * .62, size * 1.15, -size * .1)
-    front.quadraticCurveTo(size * .6, size * .4, 0, 0)
-    front.fill()
-    front.restore()
-  }
   return {
     poke(x) {
       seed = x
@@ -339,21 +327,10 @@ function fresh(stage: Stage): Act {
       back.beginPath()
       back.rect(0, 0, width, ground + em * .02)
       back.clip()
-      back.fillStyle = '#ffcb3d'
+      back.fillStyle = '#ffd21f'
       back.beginPath()
       back.arc(width / 2, y, radius, 0, TAU)
       back.fill()
-      back.lineCap = 'round'
-      back.strokeStyle = '#ffcb3d'
-      back.lineWidth = em * .05
-      for (let i = 0; i < 24; i++) {
-        const a = i / 24 * TAU + t * .12
-        const from = radius * 1.14, to = radius * (1.2 + (i % 2 ? .1 : .24) + Math.sin(t * 2 + i) * .02) * Math.max(.96, sun)
-        back.beginPath()
-        back.moveTo(width / 2 + Math.cos(a) * from, y + Math.sin(a) * from)
-        back.lineTo(width / 2 + Math.cos(a) * to, y + Math.sin(a) * to)
-        back.stroke()
-      }
       back.restore()
       back.fillStyle = '#07281c'
       back.fillRect(box.left - em * .25, ground - em * .012, box.right - box.left + em * .5, em * .024)
@@ -367,24 +344,6 @@ function fresh(stage: Stage): Act {
         l.sx = 1 + (1 - l.sy) * .25
         const sway = Math.sin(t * 1.6 + i * .7) * .025
         l.r = sway
-        // 字顶上冒出的两片叶子，长好之后慢慢收起
-        const age = clock - wait
-        const size = em * .2 * Math.min(1, age * 2.4) * Math.max(0, 1 - Math.max(0, age - 3.2 - i * .12) * .9)
-        if (size <= .5) return
-        const top = l.hy + l.base - l.h * l.a * l.sy
-        const tip = l.hx + Math.sin(sway) * l.h
-        front.strokeStyle = '#07794a'
-        front.lineWidth = em * .022
-        front.beginPath()
-        front.moveTo(tip, top + size * .5)
-        front.lineTo(tip, top - size * .3)
-        front.stroke()
-        leaf(tip, top - size * .25, size, -.35 + sway * 3, '#07794a')
-        front.save()
-        front.translate(tip, 0)
-        front.scale(-1, 1)
-        leaf(0, top - size * .25, size * .82, -.3 - sway * 3, '#3ddd97')
-        front.restore()
       })
     },
   }
@@ -392,9 +351,9 @@ function fresh(stage: Stage): Act {
 
 /** resilience：怎么压都会弹回来 */
 function resilience(stage: Stage): Act {
-  interface Ball { x: number, y: number, vx: number, vy: number, r: number, color: string, hops: number, turn: number }
+  interface Ball { x: number, y: number, vx: number, vy: number, r: number, color: string, hops: number }
   const { letters, em, front, height } = stage
-  const colors = ['#07281c', '#ffffff', '#ffcb3d']
+  const colors = ['#ffffff']
   const balls: Ball[] = []
   const gravity = 2500
   const roof = (l: Letter) => l.hy + l.base - l.h * l.a * l.sy
@@ -406,8 +365,8 @@ function resilience(stage: Stage): Act {
     ball.vx = (l.hx - ball.x) / time
   }
   function drop(x: number, y: number, r: number, hops: number) {
-    if (balls.length > 6) balls.splice(1, 1)
-    balls.push({ x, y: Math.min(y, letters[0].hy - em), vx: 0, vy: 0, r, color: colors[balls.length % 3], hops, turn: 0 })
+    if (balls.length > 2) balls.splice(1, 1)
+    balls.push({ x, y: Math.min(y, letters[0].hy - em), vx: 0, vy: 0, r, color: colors[0], hops })
   }
   drop(letters[0].hx, -em * .4, em * .15, Infinity)
   return {
@@ -427,7 +386,6 @@ function resilience(stage: Stage): Act {
         ball.vy += gravity * dt
         ball.x += ball.vx * dt
         ball.y += ball.vy * dt
-        ball.turn += ball.vx * dt / ball.r
         const under = letters.find(l => Math.abs(l.hx - ball.x) < l.w * .56)
         if (under && ball.hops > 0 && ball.vy > 0 && ball.y + ball.r > roof(under) && ball.y < under.hy + under.base) {
           const weight = ball.r / (em * .15)
@@ -450,12 +408,6 @@ function resilience(stage: Stage): Act {
         front.beginPath()
         front.arc(0, 0, ball.r, 0, TAU)
         front.fill()
-        front.rotate(ball.turn)
-        front.strokeStyle = '#ff7e14'
-        front.lineWidth = ball.r * .16
-        front.beginPath()
-        front.arc(0, 0, ball.r * .56, .3, 2.3)
-        front.stroke()
         front.restore()
       }
       if (!balls.length) drop(letters[Math.floor(t) % letters.length].hx, -em * .4, em * .15, Infinity)
@@ -477,7 +429,7 @@ function track(stage: Stage): Act {
     step(dt, t) {
       away = Math.min(1, away + dt * .22)
       const drift = Math.max(0, away) ** 1.6
-      spin += ((.6 + drift * 9) - spin) * Math.min(1, dt * (spin < 0 ? 2.6 : 1.5))
+      spin += ((.4 + drift * 4) - spin) * Math.min(1, dt * (spin < 0 ? 2.6 : 1.5))
       hour += spin * dt
       for (const l of letters) {
         const px = l.hx + l.x - stage.pointer.x, py = l.hy + l.y - stage.pointer.y
@@ -495,15 +447,15 @@ function track(stage: Stage): Act {
         l.r += l.vr * dt
       }
       const x = width / 2, y = height / 2, radius = Math.min(height * .47, width * .44)
-      back.fillStyle = '#ffffff5c'
+      back.fillStyle = '#ffffff80'
       back.beginPath()
       back.arc(x, y, radius, 0, TAU)
       back.fill()
-      back.strokeStyle = '#4a2fb8'
+      back.strokeStyle = '#5a2be0'
       back.lineCap = 'round'
-      for (let i = 0; i < 60; i++) {
-        const a = i / 60 * TAU, main = i % 5 === 0
-        back.lineWidth = main ? 5 : 2
+      for (let i = 0; i < 12; i++) {
+        const a = i / 12 * TAU, main = i % 3 === 0
+        back.lineWidth = main ? 6 : 3
         back.beginPath()
         back.moveTo(x + Math.cos(a) * radius * .95, y + Math.sin(a) * radius * .95)
         back.lineTo(x + Math.cos(a) * radius * (main ? .87 : .92), y + Math.sin(a) * radius * (main ? .87 : .92))
@@ -516,7 +468,7 @@ function track(stage: Stage): Act {
         back.lineTo(x + Math.sin(angle) * radius * length, y - Math.cos(angle) * radius * length)
         back.stroke()
       }
-      back.fillStyle = '#ff7e14'
+      back.fillStyle = '#5a2be0'
       back.beginPath()
       back.arc(x, y, radius * .035, 0, TAU)
       back.fill()

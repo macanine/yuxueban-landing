@@ -1,12 +1,22 @@
 .hero {
   --pad: clamp(84px, 11svh, 124px);
   --head: min(calc((min(100vw, 1680px) - var(--gutter) * 2) / 13.2), 17svh);
-  /* 最外圈文字的顶端在渡鸦宽度的 1.25 倍处，由此反推大小，标题下方永远留得出空 */
-  --bird: clamp(260px, min(43vw, (min(100svh, 1300px) - var(--pad) - var(--head) * 1.2) / 1.27), 760px);
+  /* 最外圈文字的顶端在渡鸦宽度的 1.13 倍处，由此反推大小，标题下方永远留得出空 */
+  --bird: clamp(260px, min(36vw, (min(100svh, 1300px) - var(--pad) - var(--head) * 1.42) / 1.13), 760px);
 }
 .hero, .finale { position: relative; isolation: isolate; overflow: clip; }
 .rings { position: absolute; inset: 0; z-index: -1; pointer-events: none; }
-.rings canvas { width: 100%; height: 100%; }
+.rings > canvas { width: 100%; height: 100%; }
+/* 文字画一次，之后只由合成器旋转 */
+/* 排好字之前不占位，避免算作布局偏移 */
+.orbit:not([style]) { display: none; }
+.orbit { position: absolute; overflow: clip; transform-origin: 50% 100%; }
+@media (prefers-reduced-motion: no-preference) {
+  .orbit > div { transform-origin: 50% 100%; height: 100%; }
+  .orbit canvas { animation: orbit 115s linear infinite; will-change: transform; }
+  .orbit.paused canvas { animation-play-state: paused; }
+}
+@keyframes orbit { to { transform: rotate(1turn); } }
 .raven { position: relative; width: var(--bird); aspect-ratio: 700 / 640; margin-bottom: calc(var(--bird) * -.055); }
 .raven img, .raven canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
 .raven canvas { opacity: 0; }
@@ -15,8 +25,8 @@
 
 .hero {
   /* 画布接管前的静态色环 */
-  background: radial-gradient(circle at 50% calc(100% - var(--bird) * .37), var(--sun) calc(var(--bird) * .6), #f1fff7 0 calc(var(--bird) * .745),
-    #a5f5cd 0 calc(var(--bird) * .885), #66e6a9 0 calc(var(--bird) * 1.12), #35d88c 0 calc(var(--bird) * 1.5), #16cb78 0 calc(var(--bird) * 2.05), #0dbd6d 0);
+  background: radial-gradient(circle at 50% calc(100% - var(--bird) * .37), var(--sun) calc(var(--bird) * .6), #fff 0 calc(var(--bird) * .76),
+    #7af0a6 0 calc(var(--bird) * 1.05), #35dc7a 0 calc(var(--bird) * 1.5), var(--leaf) 0);
 }
 .hero-inner {
   position: relative; display: grid; grid-template: auto 1fr / minmax(0,1fr) var(--bird) minmax(0,1fr); height: 100svh; min-height: 620px; max-height: 1300px;
@@ -28,14 +38,12 @@ h1 {
 }
 .headline { display: flex; }
 .glyph { display: block; width: .985em; }
-.glyph > span { display: block; }
 .glyph.mark { width: .5em; }
 .hero-copy { align-self: end; padding: 0 12px clamp(28px, 5svh, 56px) 0; max-width: 400px; position: relative; z-index: 2; }
-.hero-copy > p { font-size: var(--text); font-weight: 650; line-height: 1.7; }
+.hero-copy > p { text-wrap: pretty; font-size: var(--text); font-weight: 650; line-height: 1.7; }
 .hero-actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 26px; }
-.hero-sources { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 18px; margin-top: 30px; }
-.hero-sources img { width: 22px; height: 22px; filter: brightness(0); opacity: .82; }
-.hero-sources .wide img { width: 46px; height: 17px; object-fit: cover; }
+.hero-more { display: inline-flex; align-items: center; min-height: 52px; padding: 0 8px; font-weight: 650; text-decoration: underline 2px; text-underline-offset: 7px; white-space: nowrap; }
+@media (hover: hover) { .hero-more:hover { text-decoration-thickness: 4px; } }
 .hero-bird { grid-column: 2; grid-row: 2; align-self: end; position: relative; z-index: 1; }
 .bird-hit { position: absolute; inset: 12% 8% 5%; border-radius: 45%; }
 .caption {
@@ -53,23 +61,24 @@ h1 {
 .hero-words .bars { color: var(--ink); opacity: 0; transition: opacity .2s; }
 .hero-words .playing .bars { opacity: 1; }
 .hero-words .playing { font-stretch: 125%; }
-@media (hover: hover) { .hero-words button:hover { transform: translateX(-10px); } .hero-words button:hover .bars { opacity: 1; } }
+@media (hover: hover) { .hero-words button:hover { opacity: .7; } .hero-words button:hover .bars { opacity: 1; } }
 
-.caption-enter-from { opacity: 0; transform: translateY(24px) scale(.8); }
-.caption-enter-active { transition: transform .55s var(--spring), opacity .12s; }
+.caption-enter-from { opacity: 0; transform: translateY(12px); }
+.caption-enter-active { transition: transform .35s var(--ease), opacity .2s; }
 .caption-leave-active { transition: opacity .25s; }
 .caption-leave-to { opacity: 0; }
 
 @media (prefers-reduced-motion: no-preference) {
-  .glyph > span { animation: glyph .95s var(--spring) backwards; animation-delay: calc(.16s + var(--i) * .038s); transform-origin: 50% 100%; }
-  .hero-bird .raven { animation: rise 1s var(--spring) .1s backwards; }
-  .hero-copy > *, .hero-words > * { animation: settle .8s var(--ease) .62s backwards; }
-  .hero-copy > :nth-child(3), .hero-words ul { animation-delay: .72s; }
-  .hero-sources { animation-delay: .82s; }
-}
-@keyframes glyph { from { transform: translateY(70%) scale(.3, .1); opacity: 0; } 12% { opacity: 1; } }
+  .headline { animation: slide .9s var(--ease) .1s backwards; }
+  .headline + .headline { animation-delay: .2s; }
+  .hero-bird .raven { animation: rise 1s var(--ease) .1s backwards; }
+  .hero-copy > *, .hero-words > * { animation: slide .9s var(--ease) .15s backwards; }
+  }
+@keyframes glyph { from { transform: scale(.85); opacity: 0; } }
+/* 首屏文字只位移不淡入，内容从第一帧起就可读 */
+@keyframes slide { from { transform: translateY(28px); } }
 @keyframes rise { from { transform: translateY(85%); } }
-@keyframes settle { from { transform: translateY(34px); opacity: 0; } }
+@keyframes settle { from { transform: translateY(24px); opacity: 0; } }
 
 @media (max-width: 1080px) and (min-width: 761px) {
   .hero-actions { flex-direction: column; align-items: flex-start; }
@@ -81,8 +90,7 @@ h1 {
   .hero-copy { align-self: stretch; max-width: none; padding: 14px 0 0; }
   .hero-actions { flex-direction: row; align-items: center; margin-top: 18px; gap: 10px; }
   .hero-actions .button { min-height: 56px; padding: 0 22px; font-size: 16px; }
-  .hero-sources { display: none; }
-  .hero-words { align-self: stretch; padding: 20px 0 0; text-align: left; margin-inline: calc(var(--gutter) * -1); }
+    .hero-words { align-self: stretch; padding: 20px 0 0; text-align: left; margin-inline: calc(var(--gutter) * -1); }
   .hero-words > p { display: none; }
   .hero-words ul { display: flex; gap: 8px; overflow-x: auto; padding: 4px var(--gutter); scrollbar-width: none; }
   .hero-words button { gap: 8px; min-height: 44px; padding: 0 16px 0 12px; border-radius: 99px; background: #ffffff; font-size: 16px; font-stretch: 100%; letter-spacing: -.01em; }

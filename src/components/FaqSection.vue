@@ -5,8 +5,8 @@ import Icon from './Icon.vue'
 
 <template>
   <section id="faq" class="faq container" aria-labelledby="faq-title">
-    <h2 id="faq-title">常见问题</h2>
-    <div>
+    <h2 id="faq-title" data-reveal>常见问题</h2>
+    <div data-reveal>
       <details v-for="[question, answer] in questions" :key="question" name="faq">
         <summary>{{ question }}<Icon name="plus" /></summary>
         <p>{{ answer }}</p>
