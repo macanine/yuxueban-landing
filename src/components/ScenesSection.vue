@@ -43,7 +43,7 @@ function open(index: number) {
     </div>
     <div class="container panels-box" data-reveal>
       <div class="panels" :data-open="current">
-        <article v-for="(scene, i) in scenes" :key="scene.label" class="panel" :class="{ open: i === current }">
+        <article v-for="(scene, i) in scenes" :key="scene.label" class="panel" :class="{ open: i === current }" :style="{ '--n': i }">
           <h3><button type="button" :aria-expanded="i === current" :aria-controls="'scene-' + i" @click="open(i)">
             <span>{{ scene.label }}</span><Icon name="plus" />
           </button></h3>

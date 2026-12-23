@@ -69,13 +69,16 @@ h1 {
 .caption-leave-to { opacity: 0; }
 
 @media (prefers-reduced-motion: no-preference) {
-  .headline { animation: slide .9s var(--ease) .1s backwards; }
-  .headline + .headline { animation-delay: .2s; }
+  /* 标题逐字落位。只位移不淡入，内容从第一帧起就可读 */
+  .glyph { animation: drop .8s var(--ease) calc(.04s + var(--i) * .038s) backwards; }
   .hero-bird .raven { animation: rise 1s var(--ease) .1s backwards; }
-  .hero-copy > *, .hero-words > * { animation: slide .9s var(--ease) .15s backwards; }
-  }
+  .hero-copy > p, .hero-words > p { animation: slide .9s var(--ease) .42s backwards; }
+  .hero-actions { animation: slide .9s var(--ease) .52s backwards; }
+  .hero-words li { animation: slide .8s var(--ease) calc(.46s + var(--i) * .05s) backwards; }
+  .hero-copy noscript { animation: slide .9s var(--ease) .42s backwards; }
+}
+@keyframes drop { from { transform: translateY(.42em); } }
 @keyframes glyph { from { transform: scale(.85); opacity: 0; } }
-/* 首屏文字只位移不淡入，内容从第一帧起就可读 */
 @keyframes slide { from { transform: translateY(28px); } }
 @keyframes rise { from { transform: translateY(85%); } }
 @keyframes settle { from { transform: translateY(24px); opacity: 0; } }

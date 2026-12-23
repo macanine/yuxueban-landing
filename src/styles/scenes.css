@@ -30,6 +30,15 @@
 .panel .options { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; width: 100%; }
 .panel .response { min-height: 1.7em; margin-top: 14px; font-size: 17px; font-weight: 650; }
 .panel .review-list { width: 100%; margin: 10px 0 auto; }
+@media (prefers-reduced-motion: no-preference) {
+  .panels-box.seen > .panels { animation: none; }
+  .panels-box.seen .panel { animation: lift .8s var(--ease) backwards; animation-delay: calc(var(--n, 0) * .07s); }
+  .panel.open .panel-inner > * { animation: lift-sm .55s var(--ease) .12s backwards; }
+  .panel.open .panel-inner > :nth-child(2) { animation-delay: .05s; }
+  .panel.open .panel-inner > :nth-child(3) { animation-delay: .1s; }
+  .panel.open .panel-inner > :nth-child(4) { animation-delay: .15s; }
+  .panel.open .panel-inner > :nth-child(n+5) { animation-delay: .2s; }
+}
 @media (max-width: 860px) {
   .panels, .panels[data-open] { grid-template-columns: minmax(0,1fr); height: auto; gap: 10px; }
   .panel { border-radius: 26px; }

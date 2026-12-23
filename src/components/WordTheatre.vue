@@ -173,7 +173,7 @@ onBeforeUnmount(() => resizer?.disconnect())
     @keydown.left.prevent="show(current - 1)" @keydown.right.prevent="show(current + 1)">
     <div ref="wipe" class="theatre-wipe" aria-hidden="true"></div>
     <div class="theatre-inner">
-      <header class="theatre-head">
+      <header class="theatre-head" data-reveal>
         <h2 id="theatre-title"><span>每个表达，</span><span>都会演给你看</span></h2>
         <div ref="tabs" class="theatre-tabs" role="group" aria-label="选择一张闪卡">
           <button v-for="(item, i) in cards" :key="item.id" type="button" lang="en"
@@ -194,7 +194,7 @@ onBeforeUnmount(() => resizer?.disconnect())
       </div>
       <p class="stage-hint" :class="{ off: !running }">{{ hints[card.id] }}</p>
 
-      <div class="theatre-foot">
+      <div class="theatre-foot" data-reveal>
         <div :key="card.id" class="theatre-meaning" aria-live="polite">
           <p class="meaning">{{ card.meaning }}</p>
           <p class="phonetic" lang="en">{{ card.phonetic }} <i>{{ card.pos }}</i></p>

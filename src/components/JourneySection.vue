@@ -158,7 +158,7 @@ onBeforeUnmount(() => {
 
 <template>
   <section id="workflow" ref="root" class="journey" :class="{ live }" aria-labelledby="journey-title">
-    <div ref="pin" class="journey-pin">
+    <div ref="pin" class="journey-pin" :data-chapter="live ? chapter : undefined">
       <h2 id="journey-title" class="visually-hidden">从听到一句，到说出一句</h2>
 
       <div class="world hear" :inert="live && chapter !== 0">

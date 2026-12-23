@@ -9,6 +9,10 @@
 @media (hover: hover) { .faq summary:hover { padding-left: 14px; } }
 .faq [open] summary svg { transform: rotate(135deg); }
 .faq details p { max-width: 38em; padding: 0 48px 28px 0; font-size: var(--text); }
+@media (prefers-reduced-motion: no-preference) {
+  .faq details[open] p { animation: lift-sm .5s var(--ease) .06s backwards; }
+  .faq > div.seen details { animation: lift .7s var(--ease) backwards; animation-delay: calc(var(--n, 0) * .05s); }
+}
 .faq details::details-content { height: 0; overflow: clip; transition: height .5s var(--ease), content-visibility .5s allow-discrete; }
 .faq details[open]::details-content { height: auto; }
 
@@ -36,8 +40,14 @@
   .faq details p { padding-right: 0; }
   .footer .container { gap: 14px; font-size: 13px; }
 }
-/* 入场由 useReveal 触发，播放时长固定 */
+/* 入场由 useReveal 触发，播放时长固定。有子元素的整块，子元素依次跟上 */
 .waiting { opacity: 0; }
 .waiting.seen { opacity: 1; animation: lift .85s var(--ease) backwards; }
-.finale-bird.waiting.seen { animation-name: rise; animation-duration: 1s; }
+.waiting.seen:has(> *) { animation: none; }
+.waiting.seen:has(> *) > * { animation: lift .85s var(--ease) backwards; }
+.waiting.seen > :nth-child(2) { animation-delay: .08s; }
+.waiting.seen > :nth-child(3) { animation-delay: .16s; }
+.waiting.seen > :nth-child(n+4) { animation-delay: .22s; }
+.finale-bird.waiting.seen > * { animation-name: rise; animation-duration: 1s; animation-delay: .06s; }
 @keyframes lift { from { transform: translateY(48px); opacity: 0; } }
+@keyframes lift-sm { from { transform: translateY(16px); opacity: 0; } }

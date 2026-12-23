@@ -12,6 +12,8 @@ const { speaking, failed, speak, toggle } = useVoice()
 const raven = ref<InstanceType<typeof RavenStage>>()
 const heard = computed(() => cards.find(c => c.id === speaking.value))
 const headline = ['把遇见的英语，', '变成你的表达。']
+// 两行标题的字按顺序入场，第二行接着第一行数
+const lead = headline[0].length
 const lines = [cards.map(c => c.term)]
 const colors = ['#ffd21f', '#ffffff', '#7af0a6', '#35dc7a', '#00c853']
 const radii = [.6, .76, 1.05, 1.5]
@@ -28,8 +30,9 @@ function poke() {
     <EchoRings :colors="colors" :radii="radii" :lines="lines" ink="#07281c" anchor=".raven" :avoid="['.hero-copy', '.hero-words']" />
     <div class="hero-inner">
       <h1 aria-label="把遇见的英语，变成你的表达。">
-        <span v-for="line in headline" :key="line" class="headline" aria-hidden="true">
-          <span v-for="(char, j) in line" :key="j" class="glyph" :class="{ mark: '，。'.includes(char) }">{{ char }}</span>
+        <span v-for="(line, i) in headline" :key="line" class="headline" aria-hidden="true">
+          <span v-for="(char, j) in line" :key="j" class="glyph" :class="{ mark: '，。'.includes(char) }"
+            :style="{ '--i': (i ? lead : 0) + j }">{{ char }}</span>
         </span>
       </h1>
       <div class="hero-copy">
@@ -43,7 +46,7 @@ function poke() {
       <div class="hero-words">
         <p>点一个，听它念</p>
         <ul>
-          <li v-for="card in cards" :key="card.id">
+          <li v-for="(card, i) in cards" :key="card.id" :style="{ '--i': i }">
             <button type="button" :class="{ playing: speaking === card.id }"
               :aria-label="(speaking === card.id ? '停止播放 ' : '听发音 ') + card.term" @click="toggle(card.id)">
               <span class="bars" aria-hidden="true"><i></i><i></i><i></i><i></i></span>

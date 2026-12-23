@@ -33,3 +33,10 @@
   .nav-links a { padding: 6px 0; font-size: clamp(38px, 12vw, 60px); font-weight: 900; line-height: 1.25; letter-spacing: -.04em; }
   .nav-links a[aria-current], .nav-links a:hover { background: none; }
 }
+@media (max-width: 860px) and (prefers-reduced-motion: no-preference) {
+  .open .nav-links a { animation: lift .55s var(--ease) backwards; }
+  .open .nav-links a:nth-child(2) { animation-delay: .06s; }
+  .open .nav-links a:nth-child(3) { animation-delay: .12s; }
+  .open .nav-links a:nth-child(4) { animation-delay: .18s; }
+  .open .nav-links a:nth-child(5) { animation-delay: .24s; }
+}

@@ -60,8 +60,9 @@
 .scrub-chapters { display: grid; grid-template-columns: 40fr 35fr 25fr; margin-top: 8px; }
 .scrub-chapters button { min-height: 36px; font-weight: 650; opacity: .72; color: inherit; transition: opacity .3s; }
 .scrub-chapters button[aria-current] { opacity: 1; font-weight: 900; }
-
-.world.hear:not([inert]) ~ .scrub { color: #fff; }
+/* 进度条颜色跟着当前章节走，换章时慢慢过渡，不跟圆形揭幕抢戏 */
+.live .scrub { color: var(--ink); transition: color .45s var(--ease); }
+.live .journey-pin[data-chapter="0"] .scrub { color: #fff; }
 
 @media (max-width: 760px) {
   .journey { --row: clamp(20px, 6.7vw, 40px); }
