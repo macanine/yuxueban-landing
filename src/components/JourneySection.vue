@@ -30,6 +30,7 @@ let progress = 0, speed = 0, goal = 0, drawn = -1
 let worlds: HTMLElement[] = []
 let anchors: { x: number, y: number, size: number }[] = []
 let resizer: ResizeObserver | undefined
+let compact: MediaQueryList
 
 function measure() {
   const el = pin.value
@@ -69,7 +70,8 @@ function render(p: number) {
   set('--flow', flow)
   set('--focus', span(p, .1, .22))
   set('--drop', easeInOut(span(p, .27, .36)))
-  set('--play', span(p, 0, 1))
+  // 每一段在该章停稳时填满，反向切换时按原路径收回。
+  stops.forEach((end, i) => set('--step-' + i, span(p, stops[i - 1] ?? 0, end)))
   const second = easeInOut(span(p, .33, .5)), third = easeInOut(span(p, .68, .84))
   const reach = Math.hypot(width, height)
   const [a, b, c] = anchors
@@ -90,7 +92,7 @@ function render(p: number) {
   const el = phrase.value!
   el.style.fontSize = largest + 'px'
   el.style.transform = `translate3d(${x}px, ${y}px, 0) translate(-50%, -50%) scale(${size / largest})`
-  const taken = p > .265
+  const taken = p > .265 && p !== stops[1] && p !== stops[2]
   el.style.visibility = taken ? 'visible' : 'hidden'
   pin.value.classList.toggle('taken', taken)
   chapter.value = p < .4 ? 0 : p < .75 ? 1 : 2
@@ -111,7 +113,7 @@ function aim() {
 }
 
 const { wake } = useLoop(root, (dt) => {
-  if (!live.value) return
+  if (!live.value) return false
   if (aim() || drawn < 0) {
     progress = goal
     speed = 0
@@ -138,19 +140,26 @@ function jump(index: number) {
   scrollTo({ top: top + (el.offsetHeight - innerHeight) * [.1, .46, .84][index], behavior: 'smooth' })
 }
 
-watch(calm, (value) => {
-  live.value = !value
+function syncLayout() {
+  live.value = !calm.value && !compact.matches
+}
+watch(calm, syncLayout)
+watch(live, () => {
   for (const { style } of worlds) style.clipPath = style.visibility = ''
   phrase.value!.style.visibility = ''
   void nextTick(() => { measure(); wake() })
 })
 onMounted(() => {
+  compact = matchMedia('(max-height: 600px)')
+  compact.addEventListener('change', syncLayout)
+  syncLayout()
   window.addEventListener('scroll', wake, { passive: true })
   resizer = new ResizeObserver(() => { measure(); wake() })
   resizer.observe(pin.value!)
   void document.fonts?.ready.then(() => { measure(); wake() })
 })
 onBeforeUnmount(() => {
+  compact.removeEventListener('change', syncLayout)
   window.removeEventListener('scroll', wake)
   resizer?.disconnect()
 })
@@ -217,10 +226,13 @@ onBeforeUnmount(() => {
       <span ref="phrase" class="phrase" lang="en" aria-hidden="true">{{ card.term }}</span>
 
       <div class="scrub" role="group" aria-label="演示进度">
-        <div class="scrub-line" aria-hidden="true"><i></i></div>
         <div class="scrub-chapters">
           <button v-for="(step, i) in steps" :key="step.title" type="button"
-            :aria-current="chapter === i ? 'step' : undefined" @click="jump(i)">{{ step.title }}</button>
+            :style="{ '--fill-step': 'var(--step-' + i + ', 0)' }"
+            :aria-current="chapter === i ? 'step' : undefined" @click="jump(i)">
+            <span class="scrub-line" aria-hidden="true"></span>
+            <span class="step-number" lang="en" aria-hidden="true">0{{ i + 1 }}</span>{{ step.title }}
+          </button>
         </div>
       </div>
     </div>

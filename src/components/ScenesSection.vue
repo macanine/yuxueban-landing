@@ -5,6 +5,7 @@ import { cards } from '../lessons'
 import Icon from './Icon.vue'
 
 const { saved, start } = useStudy()
+const icons = ['chat', 'book', 'pencil', 'bookmark'] as const
 const scenes = [
   {
     label: '情景对话', title: '和新同事聊天', prompt: 'Everyone was so quiet at first. What did you do?',
@@ -44,12 +45,12 @@ function open(index: number) {
     <div class="container panels-box" data-reveal>
       <div class="panels" :data-open="current">
         <article v-for="(scene, i) in scenes" :key="scene.label" class="panel" :class="{ open: i === current }" :style="{ '--n': i }">
-          <h3><button type="button" :aria-expanded="i === current" :aria-controls="'scene-' + i" @click="open(i)">
-            <span>{{ scene.label }}</span><Icon name="plus" />
+          <h3><button type="button" :aria-expanded="i === current" :aria-disabled="i === current" :aria-controls="'scene-' + i" @click="open(i)">
+            <span>{{ scene.label }}</span><Icon :name="i === current ? 'check' : 'plus'" />
           </button></h3>
           <div :id="'scene-' + i" class="panel-body" :inert="i !== current">
             <div class="panel-inner">
-              <h4>{{ scene.title }}</h4>
+              <h4><Icon :name="icons[i]" />{{ scene.title }}</h4>
               <template v-if="scene.options">
                 <p class="prompt" lang="en">{{ picks[i] === scene.answer ? scene.prompt.replace('___', scene.options[scene.answer!]) : scene.prompt }}</p>
                 <p class="skill">{{ scene.skill }}</p>
@@ -61,7 +62,9 @@ function open(index: number) {
                     <Icon v-if="picks[i] === k" :name="k === scene.answer ? 'check' : 'close'" />
                   </button>
                 </div>
-                <p class="response" aria-live="polite">{{ picks[i] == null ? '' : picks[i] === scene.answer ? '答对了！' + scene.tip : '再想想，试试另一个选项。' }}</p>
+                <p class="response" aria-live="polite">
+                  <span v-if="picks[i] != null" :key="picks[i]">{{ picks[i] === scene.answer ? '答对了！' + scene.tip : '再想想，试试另一个选项。' }}</span>
+                </p>
               </template>
               <template v-else>
                 <p class="skill">{{ saved.length ? '来自你在本机的收藏' : '还没有收藏？可以先用示例卡片复习。' }}</p>

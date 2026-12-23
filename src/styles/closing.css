@@ -1,13 +1,17 @@
 .faq { scroll-margin-top: 110px; display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 32px 40px; padding-bottom: clamp(100px, 12vw, 200px); }
 
 .faq h2 { position: sticky; top: 110px; align-self: start; }
-.faq details { border-top: 3px solid var(--ink); interpolate-size: allow-keywords; }
-.faq details:last-child { border-bottom: 3px solid var(--ink); }
-.faq summary { display: flex; align-items: center; justify-content: space-between; gap: 20px; padding: 24px 0; font-size: clamp(19px, 1.75vw, 28px); font-weight: 900; line-height: 1.35; letter-spacing: -.025em; list-style: none; transition: padding .45s var(--ease); }
+.faq details { border-top: 2px solid var(--hair); interpolate-size: allow-keywords; }
+.faq details:last-child { border-bottom: 2px solid var(--hair); }
+.faq summary { display: flex; align-items: center; justify-content: space-between; gap: 20px; padding: 24px 0; font-size: clamp(19px, 1.75vw, 28px); font-weight: 900; line-height: 1.35; letter-spacing: -.025em; list-style: none; transition: color .25s; }
 .faq summary::-webkit-details-marker { display: none; }
-.faq summary svg { width: 28px; height: 28px; stroke-width: 2.6; transition: transform .5s var(--spring); }
-@media (hover: hover) { .faq summary:hover { padding-left: 14px; } }
-.faq [open] summary svg { transform: rotate(135deg); }
+.faq summary svg { flex-shrink: 0; width: 42px; height: 42px; padding: 9px; border-radius: 50%; stroke-width: 2.5;
+  background: #e5f9eb; transition: transform .45s var(--spring), background .25s, color .25s; }
+@media (hover: hover) {
+  .faq summary:hover { color: #08703b; }
+  .faq summary:hover svg { background: var(--fresh); }
+}
+.faq [open] summary svg { transform: rotate(135deg); background: var(--ink); color: #fff; }
 .faq details p { max-width: 38em; padding: 0 48px 28px 0; font-size: var(--text); }
 @media (prefers-reduced-motion: no-preference) {
   .faq details[open] p { animation: lift-sm .5s var(--ease) .06s backwards; }
@@ -36,12 +40,13 @@
   .finale { --title: 11.4vw; }
   .faq { grid-template-columns: minmax(0, 1fr); }
   .faq h2 { position: static; }
-  .faq summary { padding: 19px 0; }
+  .faq summary { gap: 10px; padding: 19px 0; font-size: clamp(17px, 4.8vw, 19px); }
+  .faq summary svg { width: 34px; height: 34px; padding: 6px; }
   .faq details p { padding-right: 0; }
   .footer .container { gap: 14px; font-size: 13px; }
 }
 /* 入场由 useReveal 触发，播放时长固定。有子元素的整块，子元素依次跟上 */
-.waiting { opacity: 0; }
+@media (prefers-reduced-motion: no-preference) { .waiting:not(:focus-within) { opacity: 0; } }
 .waiting.seen { opacity: 1; animation: lift .85s var(--ease) backwards; }
 .waiting.seen:has(> *) { animation: none; }
 .waiting.seen:has(> *) > * { animation: lift .85s var(--ease) backwards; }

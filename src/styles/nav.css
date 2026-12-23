@@ -3,9 +3,10 @@
   display: flex; align-items: center; justify-content: space-between; gap: 24px; max-width: 1552px; margin: 0 auto;
   padding: 8px; border-radius: 99px; pointer-events: auto; transition: max-width .7s var(--ease), background .3s, box-shadow .3s;
 }
-.nav.stuck .nav-inner { max-width: 760px; background: #fff; box-shadow: 0 10px 34px #041c1326; }
+.nav.stuck .nav-inner { max-width: 760px; background: #fff; box-shadow: 0 2px 5px #041c130a, 0 10px 26px #041c131a; }
 .logo { display: flex; align-items: center; gap: 10px; font-size: 21px; font-weight: 900; letter-spacing: -.02em; white-space: nowrap; }
-.nav.stuck .logo { padding-left: 6px; }
+.nav .logo img { transition: transform .45s var(--spring); }
+@media (hover: hover) { .nav .logo:hover img { transform: rotate(-12deg) scale(1.08); } }
 .nav-links { position: relative; display: flex; gap: 4px; }
 .nav-pill { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 99px; background: var(--sun); opacity: 0; transition: transform .55s var(--ease), width .55s var(--ease), opacity .3s; }
 .nav-links a { position: relative; padding: 9px 16px; border-radius: 99px; font-size: 15px; font-weight: 650; white-space: nowrap; transition: background .25s; }
@@ -19,18 +20,23 @@
 .open .nav-toggle span { transform: translateY(4px) rotate(45deg); }
 .open .nav-toggle span + span { transform: translateY(-4px) rotate(-45deg); }
 @media (max-width: 860px) {
+  html:has(.nav.open) { overflow: hidden; }
   .nav { padding: 8px 12px; }
+  .nav-inner { gap: 8px; }
+  .nav-links a { display: flex; align-items: center; justify-content: space-between; }
+  .nav-links a::after { content: '↗' / ''; font: 500 .78em/1 system-ui; }
+  .nav-links a[aria-current]::after { content: ''; width: .45em; height: .45em; border-radius: 50%; background: var(--ink); }
   .nav.stuck .nav-inner { max-width: 100%; }
   .nav-toggle { display: block; }
   .nav-actions, .logo { position: relative; z-index: 2; }
   .nav-pill { display: none; }
   .nav-links {
-    position: fixed; inset: 0; z-index: 1; flex-direction: column; justify-content: center; gap: 6px; padding: 90px 24px 40px;
+    position: fixed; inset: 0; z-index: 1; flex-direction: column; justify-content: safe center; gap: 6px; padding: 82px 24px 24px; overflow-y: auto; overscroll-behavior: contain;
     background: var(--sun); clip-path: circle(0 at calc(100% - 42px) 38px); visibility: hidden;
     transition: clip-path .55s var(--ease), visibility 0s .55s;
   }
   .open .nav-links { clip-path: circle(150vmax at calc(100% - 42px) 38px); visibility: visible; transition: clip-path .7s var(--ease), visibility 0s; }
-  .nav-links a { padding: 6px 0; font-size: clamp(38px, 12vw, 60px); font-weight: 900; line-height: 1.25; letter-spacing: -.04em; }
+  .nav-links a { padding: 6px 0; font-size: clamp(28px, min(12vw, 10svh), 60px); font-weight: 900; line-height: 1.25; letter-spacing: -.04em; }
   .nav-links a[aria-current], .nav-links a:hover { background: none; }
 }
 @media (max-width: 860px) and (prefers-reduced-motion: no-preference) {
@@ -39,4 +45,10 @@
   .open .nav-links a:nth-child(3) { animation-delay: .12s; }
   .open .nav-links a:nth-child(4) { animation-delay: .18s; }
   .open .nav-links a:nth-child(5) { animation-delay: .24s; }
+}
+
+@media (max-width: 365px) {
+  .nav .button { padding-inline: 12px; font-size: 14px; }
+  .nav .logo { font-size: 18px; gap: 4px; }
+  .nav .logo img { width: 36px; height: 36px; }
 }

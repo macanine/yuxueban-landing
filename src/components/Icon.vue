@@ -1,5 +1,8 @@
 <script setup lang="ts">
 const paths = {
+  chat: 'M8 19H6l-3 2v-5a9 9 0 1 1 5 3ZM8 10h8m-8 4h5',
+  book: 'M12 6Q8 3 2 5v14q6-2 10 1 4-3 10-1V5q-6-2-10 1v14',
+  pencil: 'M4 16 16 4a3 3 0 0 1 4 4L8 20l-5 1ZM14 6l4 4M13 20h8',
   right: 'M4 12h16m-7-7 7 7-7 7',
   left: 'M20 12H4m7-7-7 7 7 7',
   up: 'M12 20V4m-7 7 7-7 7 7',

@@ -2,7 +2,7 @@
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { cards } from '../lessons'
 import { useStudy } from '../composables/useStudy'
-import { useLoop } from '../composables/useMotion'
+import { useCalm, useLoop } from '../composables/useMotion'
 import { useVoice } from '../composables/useVoice'
 import { acts, type Act, type Letter, type Stage } from '../theatre/acts'
 import Icon from './Icon.vue'
@@ -17,7 +17,8 @@ const hints: Record<string, string> = {
 }
 
 const { saved, toggleSaved, sessionOnly, start } = useStudy()
-const { level, stop } = useVoice()
+const { level, speaking, stop } = useVoice()
+const calm = useCalm()
 const current = ref(0)
 const card = computed(() => cards[current.value])
 const marked = computed(() => saved.value.includes(card.value.id))
@@ -97,18 +98,26 @@ function rest() {
   for (const { el } of stage.letters) el.style.transform = el.style.opacity = ''
 }
 
-const { active: running } = useLoop(stageEl, (dt, t) => {
+const { active: running, wake } = useLoop(stageEl, (dt, t) => {
   if (!act) setup()
   if (!stage || !act) return
   stage.back.clearRect(0, 0, stage.width, stage.height)
   stage.front.clearRect(0, 0, stage.width, stage.height)
-  act.step(dt, t)
+  const playing = act.step(dt, t)
   stage.letters.forEach((l, i) => {
     const voice = level(i * .022)
     l.el.style.transform = `translate3d(${l.x}px, ${l.y - voice * l.h * .16}px, 0) rotate(${l.r}rad) scale(${l.sx * (1 + voice * .06)}, ${l.sy * (1 + voice * .12)})`
     l.el.style.opacity = String(l.alpha)
   })
+  if (playing === false && !speaking.value) return false
 }, rest)
+
+function finishWipe() {
+  wiping?.cancel()
+  wiping = undefined
+  ground.value = hues[card.value.id]
+}
+watch(calm, value => { if (value) finishWipe() })
 
 function show(index: number, event?: Event) {
   const next = (index + cards.length) % cards.length
@@ -120,7 +129,7 @@ function show(index: number, event?: Event) {
   const source = (event?.currentTarget as HTMLElement | undefined)?.getBoundingClientRect?.()
   const x = source ? source.left + source.width / 2 - box.left : box.width / 2
   const y = source ? source.top + source.height / 2 - box.top : box.height / 2
-  wiping?.finish()
+  finishWipe()
   current.value = next
   const tab = tabs.value?.children[next] as HTMLElement | undefined
   if (tab) tabs.value!.scrollTo({ left: tab.offsetLeft - (tabs.value!.clientWidth - tab.offsetWidth) / 2, behavior: running.value ? 'smooth' : 'auto' })
@@ -129,21 +138,33 @@ function show(index: number, event?: Event) {
     wipe.value.style.background = hue
     wiping = wipe.value.animate(
       [{ clipPath: `circle(0px at ${x}px ${y}px)` }, { clipPath: `circle(${reach}px at ${x}px ${y}px)` }],
-      { duration: 720, easing: 'cubic-bezier(.6,0,.2,1)', fill: 'forwards' })
+      { duration: 560, easing: 'cubic-bezier(.45,0,.15,1)', fill: 'forwards' })
     const animation = wiping
     animation.onfinish = () => {
+      if (animation !== wiping) return
       ground.value = hue
       void nextTick(() => animation.cancel())
     }
   } else ground.value = hue
 }
-watch(current, () => { act = undefined }, { flush: 'sync' })
+function resetStage() {
+  act = undefined
+  wake()
+}
+watch(current, resetStage, { flush: 'sync' })
+watch(speaking, wake)
+
+function playAtCenter() {
+  if (stage) act?.poke(stage.width / 2, stage.height / 2)
+  wake()
+}
 
 function move(event: PointerEvent) {
   const box = stageEl.value!.getBoundingClientRect()
   pointer.x = event.clientX - box.left
   pointer.y = event.clientY - box.top
   pointer.inside = event.pointerType !== 'touch' || event.buttons > 0
+  wake()
 }
 let origin: { x: number, y: number } | undefined
 function down(event: PointerEvent) {
@@ -161,11 +182,14 @@ function up(event: PointerEvent) {
 }
 
 onMounted(() => {
-  resizer = new ResizeObserver(() => { act = undefined })
+  resizer = new ResizeObserver(resetStage)
   resizer.observe(stageEl.value!)
-  void document.fonts?.load('800 100px "Yuban Sans"').then(() => { act = undefined })
+  void document.fonts?.load('800 100px "Yuban Sans"').then(resetStage)
 })
-onBeforeUnmount(() => resizer?.disconnect())
+onBeforeUnmount(() => {
+  resizer?.disconnect()
+  wiping?.cancel()
+})
 </script>
 
 <template>
@@ -182,6 +206,9 @@ onBeforeUnmount(() => resizer?.disconnect())
       </header>
 
       <div ref="stageEl" class="stage" :class="{ live: running }" @pointermove="move" @pointerleave="pointer.inside = false"
+        :role="running ? 'button' : undefined" :tabindex="running ? 0 : undefined"
+        :aria-label="running ? card.term + '，' + hints[card.id] : undefined"
+        @keydown.enter.prevent="playAtCenter" @keydown.space.prevent="playAtCenter"
         @pointerdown="down" @pointerup="up" @pointercancel="origin = undefined">
         <canvas ref="back" aria-hidden="true"></canvas>
         <p ref="wordEl" :key="card.id" class="stage-word" lang="en" :style="{ '--all': card.term.length, '--longest': longest }">
@@ -192,7 +219,14 @@ onBeforeUnmount(() => resizer?.disconnect())
         </p>
         <canvas ref="front" aria-hidden="true"></canvas>
       </div>
-      <p class="stage-hint" :class="{ off: !running }">{{ hints[card.id] }}</p>
+      <div class="stage-controls">
+        <button type="button" class="round" aria-label="上一张" @click="show(current - 1, $event)"><Icon name="left" /></button>
+        <div class="stage-hint">
+          <span lang="en">0{{ current + 1 }} / 0{{ cards.length }}</span>
+          <p v-if="running" :key="card.id">{{ hints[card.id] }}</p>
+        </div>
+        <button type="button" class="round" aria-label="下一张" @click="show(current + 1, $event)"><Icon name="right" /></button>
+      </div>
 
       <div class="theatre-foot" data-reveal>
         <div :key="card.id" class="theatre-meaning" aria-live="polite">

@@ -125,11 +125,12 @@ function paint(t: number, still: boolean) {
   const reach = Math.hypot(Math.max(cx, width - cx), Math.max(cy, height - cy))
   for (let i = radii.length - 1; i >= 0; i--) {
     const open = still ? 1 : clamp((age - i * .07) / 1.15)
-    const spring = 1 - (1 - open) ** 4
+    // 保留预渲染的构图，圆环只做一次轻微扩张，避免首帧突然缩到圆心。
+    const spring = 1 - .12 * (1 - open) ** 4
     const force = still ? 0 : level(i * .075)
-    const radius = radii[i] * spring * unit
+    const radius = (radii[i] * spring + force * .022) * unit
     if (i < orbits.value.length && !still) {
-      orbits.value[i].style.transform = `scale(${((radius + force * unit * .012) / (radii[i] * unit)).toFixed(4)})`
+      orbits.value[i].style.transform = `scale(${(radius / (radii[i] * unit)).toFixed(4)})`
     }
     if (radius <= 0) continue
     ctx.fillStyle = colors[i]
@@ -146,7 +147,7 @@ function paint(t: number, still: boolean) {
       for (let s = 0; s <= steps; s++) {
         const a = Math.PI * (.75 + s / steps * 1.5)
         const wave = Math.sin(a * lobes + t * 8) * .7
-        const r = radius + force * unit * .03 + wave * swing
+        const r = radius + wave * swing
         ctx.lineTo(cx + Math.cos(a) * r, cy + Math.sin(a) * r)
       }
       ctx.lineTo(cx, cy + radius * 1.6)

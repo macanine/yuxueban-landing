@@ -40,7 +40,11 @@ function onResize() {
 }
 function update() {
   stuck.value = window.scrollY > 40
-  active.value = sections.find(el => el.getBoundingClientRect().top <= window.innerHeight * .37)?.id || ''
+  const at = window.innerHeight * .37
+  active.value = sections.find(el => {
+    const box = el.getBoundingClientRect()
+    return box.top <= at && box.bottom > at
+  })?.id || ''
 }
 function closeMenu() {
   if (!open.value) return

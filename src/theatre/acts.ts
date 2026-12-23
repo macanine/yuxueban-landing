@@ -25,7 +25,8 @@ export interface Stage {
 }
 
 export interface Act {
-  step(dt: number, t: number): void
+  /** 返回 false 时画面已静止，等交互或语音唤醒。 */
+  step(dt: number, t: number): void | false
   poke(x: number, y: number): void
 }
 
@@ -61,21 +62,23 @@ function star(ctx: CanvasRenderingContext2D, x: number, y: number, size: number,
 function serendipity(stage: Stage): Act {
   const sparks: { x: number, y: number, vx: number, vy: number, life: number, size: number, color: string }[] = []
   const colors = ['#ffd21f']
-  let clock = 0
+  let clock = 0, opening = true
   const { letters, width, height } = stage
   const order = letters.map((_, i) => i).sort(() => Math.random() - .5)
   function scatter() {
     clock = 0
     for (const l of letters) { l.a = 0; l.b = rand(0, TAU) }
   }
-  letters.forEach((l) => {
-    l.x = rand(width * .06, width * .94) - l.hx
-    l.y = rand(height * .08, height * .92) - l.hy
-    l.r = rand(-1.4, 1.4)
+  // 初见时沿着单词本身错落排开。点击后再让字母飞满整个舞台。
+  letters.forEach((l, i) => {
+    l.x = rand(-.16, .16) * l.w
+    l.y = (i % 2 ? 1 : -1) * Math.min(height * .21, l.h * .7) * rand(.55, 1)
+    l.r = rand(-.48, .48)
   })
   scatter()
   return {
     poke(x, y) {
+      opening = false
       scatter()
       for (const l of letters) {
         const dx = l.hx + l.x - x, dy = l.hy + l.y - y
@@ -89,7 +92,7 @@ function serendipity(stage: Stage): Act {
     step(dt, t) {
       clock += dt
       letters.forEach((l, i) => {
-        const due = 1.25 + order[i] * .13
+        const due = opening ? .14 + i * .055 : .62 + order[i] * .09
         if (clock < due) {
           l.vx += Math.cos(t * 1.3 + l.b) * 260 * dt
           l.vy += Math.sin(t * 1.1 + l.b * 2) * 260 * dt
@@ -132,6 +135,8 @@ function serendipity(stage: Stage): Act {
         s.y += s.vy * dt
         star(stage.front, s.x, s.y, s.size * Math.min(1, s.life * 2), s.life * 3, s.color)
       }
+      if (!sparks.length && letters.every(l => l.a && Math.abs(l.x) + Math.abs(l.y) < .05 &&
+        Math.abs(l.vx) + Math.abs(l.vy) < .1 && Math.abs(l.r) < .001)) return false
     },
   }
 }
